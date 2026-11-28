@@ -1,7 +1,7 @@
 // Auto-seed: runs on server startup if database is empty
 // This ensures courses appear automatically on fresh deployments (e.g. Render.com)
 import { readDB, mutate, uid, nowISO } from "@/lib/store";
-import { createCourse, createModule, addLesson } from "@/lib/courses";
+import { createCourse, createModule, addLesson, getCourseBySlug } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
 import bcrypt from "bcryptjs";
 
@@ -245,11 +245,26 @@ export function autoSeed() {
       passwordHash: bcrypt.hashSync("demo", 10), role: "student" as const,
       bio: "", avatar: "", title: "", createdAt: nowISO(),
     });
+    // Resolve course IDs by slug (safe across if-guards)
+    const courseIds: Record<string, string> = {};
+    for (const slug of [
+      "it-support-fundamentals", "ethical-hacking-basics",
+      "networking-fundamentals", "database-administration-starter",
+      "cyber-security-essentials", "introduction-to-artificial-intelligence",
+    ]) {
+      const course = getCourseBySlug(slug);
+      if (course) courseIds[slug] = course.id;
+    }
+    const c1 = courseIds["it-support-fundamentals"];
+    const c2 = courseIds["ethical-hacking-basics"];
+    const c3 = courseIds["networking-fundamentals"];
+    const c6 = courseIds["introduction-to-artificial-intelligence"];
+
     d.reviews.push(
-      { id: uid(), courseId: c1.id, userId: studentId, rating: 5, comment: "Excellent course! Very clear explanations and practical examples. Perfect for beginners.", createdAt: nowISO() },
-      { id: uid(), courseId: c2.id, userId: studentId, rating: 5, comment: "Loved the hands-on approach. The instructor explains complex topics in a way that's easy to understand.", createdAt: nowISO() },
-      { id: uid(), courseId: c3.id, userId: studentId, rating: 4, comment: "Great introduction to networking. Would love to see more advanced content in a follow-up course.", createdAt: nowISO() },
-      { id: uid(), courseId: c6.id, userId: studentId, rating: 5, comment: "Brilliant introduction to AI! The workflow lesson made machine learning finally click for me. Highly recommend.", createdAt: nowISO() },
+      { id: uid(), courseId: c1!, userId: studentId, rating: 5, comment: "Excellent course! Very clear explanations and practical examples. Perfect for beginners.", createdAt: nowISO() },
+      { id: uid(), courseId: c2!, userId: studentId, rating: 5, comment: "Loved the hands-on approach. The instructor explains complex topics in a way that's easy to understand.", createdAt: nowISO() },
+      { id: uid(), courseId: c3!, userId: studentId, rating: 4, comment: "Great introduction to networking. Would love to see more advanced content in a follow-up course.", createdAt: nowISO() },
+      { id: uid(), courseId: c6!, userId: studentId, rating: 5, comment: "Brilliant introduction to AI! The workflow lesson made machine learning finally click for me. Highly recommend.", createdAt: nowISO() },
     );
   });
 
