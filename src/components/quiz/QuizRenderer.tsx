@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { queueQuizSubmission, flushOfflineQueue } from "@/lib/offlineQueue";
 
 type Question = {
   id: string;
@@ -53,6 +54,7 @@ export default function QuizRenderer({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmitResponse | null>(null);
+  const [queuedOffline, setQueuedOffline] = useState(false);
   const [violations, setViolations] = useState(0);
   const [showViolationWarning, setShowViolationWarning] = useState(false);
   const [startTime] = useState(Date.now());
@@ -121,10 +123,29 @@ export default function QuizRenderer({
     return () => clearInterval(timer);
   }, [timeLeft, result]);
 
+  // ---- Offline sync: replay any queued submissions when connectivity returns ----
+  useEffect(() => {
+    const tryFlush = () => {
+      flushOfflineQueue().catch(() => {});
+    };
+    if (typeof navigator !== "undefined" && navigator.onLine) tryFlush();
+    window.addEventListener("online", tryFlush);
+    return () => window.removeEventListener("online", tryFlush);
+  }, []);
+
   const handleSubmit = useCallback(async () => {
     if (submitting) return;
     setSubmitting(true);
     const timeTakenSec = Math.round((Date.now() - startTime) / 1000);
+
+    // If we already know we're offline, queue immediately.
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      queueQuizSubmission({ quizId: quiz.id, answers, timeTakenSec, violations });
+      setQueuedOffline(true);
+      setSubmitting(false);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/quizzes/${quiz.id}/submit`, {
         method: "POST",
@@ -139,7 +160,9 @@ export default function QuizRenderer({
         alert(data.error || "Failed to submit quiz");
       }
     } catch {
-      alert("Network error — please try again");
+      // Network failure — persist locally and replay when back online.
+      queueQuizSubmission({ quizId: quiz.id, answers, timeTakenSec, violations });
+      setQueuedOffline(true);
     } finally {
       setSubmitting(false);
     }
@@ -153,6 +176,30 @@ export default function QuizRenderer({
   };
 
   // ---- Result View ----
+  if (queuedOffline) {
+    return (
+      <div className="space-y-6">
+        <div className="rounded-xl p-6 text-center bg-amber-50 border-2 border-amber-200">
+          <div className="text-5xl mb-2">📴</div>
+          <h3 className="text-2xl font-bold mb-1">Saved Offline</h3>
+          <p className="text-gray-600">
+            You&apos;re offline right now. Your answers are saved on this device and will be
+            submitted automatically as soon as your connection returns.
+          </p>
+          <button
+            onClick={async () => {
+              const r = await flushOfflineQueue();
+              if (r.synced > 0) window.location.reload();
+            }}
+            className="mt-4 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            Try syncing now
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (result) {
     return (
       <div className="space-y-6">

@@ -486,6 +486,17 @@ export type SkillProfile = {
   updatedAt: string;
 };
 
+// Web Push notification subscription (PWA push)
+export type PushSubscription = {
+  id: string;
+  userId: string;
+  endpoint: string;      // push service URL
+  p256dh: string;        // client public key
+  auth: string;          // client auth secret
+  userAgent: string;
+  createdAt: string;
+};
+
 // ===============================================================
 // Phase 5: Content Versioning & AI Authoring
 // ===============================================================
@@ -844,6 +855,8 @@ export type DB = {
   teamMembers: TeamMember[];
   badgeAssertions: BadgeAssertion[];
   prerequisites: Prerequisite[];
+  // Phase 7: Web Push
+  pushSubscriptions: PushSubscription[];
 };
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -912,6 +925,7 @@ const emptyDB = (): DB => ({
   teamMembers: [],
   badgeAssertions: [],
   prerequisites: [],
+  pushSubscriptions: [],
 });
 
 let cache: DB | null = null;
@@ -1012,6 +1026,7 @@ function migrateDB(db: DB) {
   if (!db.quizzes) db.quizzes = [];
   if (!db.questions) db.questions = [];
   if (!db.quizAttempts) db.quizAttempts = [];
+  if (!db.pushSubscriptions) db.pushSubscriptions = [];
   if (!db.auditLogs) db.auditLogs = [];
   // Phase 3 collections
   if (!db.notes) db.notes = [];
@@ -1437,6 +1452,57 @@ export function createQuizAttempt(data: Omit<QuizAttempt, "id" | "createdAt">): 
   const attempt: QuizAttempt = { ...data, id: uid(), createdAt: nowISO() };
   mutate((db) => { db.quizAttempts.unshift(attempt); });
   return attempt;
+}
+
+// ---------------------------------------------------------------
+// Phase 7: Web Push subscriptions
+// ---------------------------------------------------------------
+
+export function savePushSubscription(data: {
+  userId: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent?: string;
+}): PushSubscription {
+  let saved!: PushSubscription;
+  mutate((db) => {
+    // De-dupe by endpoint — a browser subscription is unique per endpoint.
+    db.pushSubscriptions = db.pushSubscriptions.filter((s) => s.endpoint !== data.endpoint);
+    saved = {
+      id: uid(),
+      userId: data.userId,
+      endpoint: data.endpoint,
+      p256dh: data.p256dh,
+      auth: data.auth,
+      userAgent: data.userAgent || "",
+      createdAt: nowISO(),
+    };
+    db.pushSubscriptions.unshift(saved);
+  });
+  return saved;
+}
+
+export function removePushSubscriptionByEndpoint(endpoint: string): void {
+  mutate((db) => {
+    db.pushSubscriptions = db.pushSubscriptions.filter((s) => s.endpoint !== endpoint);
+  });
+}
+
+export function removePushSubscription(userId: string, endpoint: string): void {
+  mutate((db) => {
+    db.pushSubscriptions = db.pushSubscriptions.filter(
+      (s) => !(s.userId === userId && s.endpoint === endpoint)
+    );
+  });
+}
+
+export function getPushSubscriptionsForUser(userId: string): PushSubscription[] {
+  return readDB().pushSubscriptions.filter((s) => s.userId === userId);
+}
+
+export function getAllPushSubscriptions(): PushSubscription[] {
+  return readDB().pushSubscriptions;
 }
 
 // Adaptive learning: check if a module is unlocked for a user

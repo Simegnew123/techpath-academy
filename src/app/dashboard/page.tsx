@@ -13,6 +13,7 @@ import {
 import { buildCourseCardData } from "@/lib/courseData";
 import GamificationWidget from "@/components/GamificationWidget";
 import DailyReviewWidget from "@/components/DailyReviewWidget";
+import AdaptiveLearningPath from "@/components/AdaptiveLearningPath";
 import SubmitTxRefForm from "@/components/SubmitTxRefForm";
 
 export const revalidate = 0;
@@ -158,6 +159,11 @@ export default async function DashboardPage({
       {/* Gamification Widget */}
       <div className="mt-4">
         <GamificationWidget userId={user.id} />
+      </div>
+
+      {/* Adaptive Learning Path */}
+      <div className="mt-4">
+        <AdaptiveLearningPath />
       </div>
 
       {/* Daily Review (Spaced Repetition) */}

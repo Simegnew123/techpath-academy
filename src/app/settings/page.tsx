@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { readDB } from "@/lib/store";
 import SettingsForm from "@/components/SettingsForm";
+import PushNotificationToggle from "@/components/PushNotificationToggle";
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();
@@ -25,6 +26,9 @@ export default async function SettingsPage() {
           currentQuestion={fullUser?.securityQuestion || ""}
           mfaEnabled={!!fullUser?.mfaEnabled}
         />
+      </div>
+      <div className="mt-6">
+        <PushNotificationToggle />
       </div>
     </div>
   );

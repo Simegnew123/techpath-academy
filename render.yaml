@@ -90,6 +90,20 @@ services:
       # Set to your GA4 Measurement ID (G-XXXXXXXXXX) to enable tracking
       - key: NEXT_PUBLIC_GA_ID
         sync: false
+
+      # ── Web Push Notifications (optional) ──
+      # Dependency-free VAPID push. Generate a key pair with:
+      #   node -e "const c=require('crypto');const e=c.createECDH('prime256v1');e.generateKeys();
+      #   console.log('PUB='+e.getPublicKey().toString('base64url'));
+      #   console.log('PRIV='+e.getPrivateKey().toString('base64url'));"
+      # Leave unset to disable browser push (the feature no-ops gracefully).
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      # Contact for the push service, e.g. mailto:you@example.com
+      - key: VAPID_SUBJECT
+        sync: false
     disk:
       name: lms-data
       mountPath: /opt/render/project/src/data

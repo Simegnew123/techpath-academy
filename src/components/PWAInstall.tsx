@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { flushOfflineQueue } from "@/lib/offlineQueue";
 
 // PWAInstall — registers service worker and shows install button
 // Appears as a floating button when the app is installable
@@ -16,6 +17,19 @@ export default function PWAInstall() {
         .register("/sw.js")
         .catch(() => {});
     }
+
+    // Flush the offline quiz queue whenever the SW asks us to,
+    // or when connectivity is restored.
+    const flush = () => {
+      flushOfflineQueue().catch(() => {});
+    };
+    const onMessage = (e: MessageEvent) => {
+      if (e.data && e.data.type === "TPA_FLUSH_QUEUE") flush();
+    };
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", onMessage);
+    }
+    window.addEventListener("online", flush);
 
     // Check if already installed (standalone mode)
     if (window.matchMedia("(display-mode: standalone)").matches) {

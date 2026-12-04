@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getNotifications, getUnreadCount, createNotification } from "@/lib/store";
 import { getCurrentUser } from "@/lib/auth";
+import { sendWebPushToUser } from "@/lib/webpush";
 
 // GET /api/notifications — list current user's notifications
 export async function GET(req: NextRequest) {
@@ -35,6 +36,13 @@ export async function POST(req: NextRequest) {
     message: String(body.message || ""),
     link: String(body.link || ""),
   });
+
+  // Best-effort browser push (no-op if VAPID isn't configured).
+  sendWebPushToUser(String(body.userId), {
+    title: String(body.title),
+    body: String(body.message || ""),
+    url: String(body.link || "/dashboard"),
+  }).catch(() => {});
 
   return NextResponse.json({ notification: notif }, { status: 201 });
 }
