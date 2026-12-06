@@ -1,6 +1,7 @@
 // Auto-seed: runs on server startup if database is empty
 // This ensures courses appear automatically on fresh deployments (e.g. Render.com)
 import { readDB, mutate, uid, nowISO, createQuiz, createQuestion } from "@/lib/store";
+import { ensureEnterpriseSeed } from "@/lib/enterprise";
 import { createCourse, createModule, addLesson, getCourseBySlug, createCTFChallenge, createLabConfig } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
 import bcrypt from "bcryptjs";
@@ -429,6 +430,10 @@ export function autoSeed() {
     });
 
   } // end demo student guard
+
+  // Enterprise tier seed — organizations / knowledge base / security findings
+  ensureEnterpriseSeed();
+
   console.log("[autoseed] Done! " + readDB().courses.length + " courses, 7 categories, reviews created.");
   } catch (err) {
     console.error("[autoseed] Error during seeding (non-fatal):", err);

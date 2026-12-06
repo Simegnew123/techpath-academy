@@ -153,6 +153,22 @@ export default async function AdminPage() {
             🔌 Integrations
           </Link>
         )}
+        {user.role === "admin" && (
+          <Link
+            href="/admin/organizations"
+            className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-700 transition hover:bg-teal-100"
+          >
+            🏢 Enterprise Tenants
+          </Link>
+        )}
+        {(user.role === "admin" || user.role === "instructor") && (
+          <Link
+            href="/admin/findings"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
+          >
+            🛡️ Security Advisory
+          </Link>
+        )}
       </div>
 
       {/* Recertification check (admin only) */}

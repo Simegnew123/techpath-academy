@@ -110,6 +110,7 @@ export default function Nav() {
           <Link href="/" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Home</Link>
           <Link href="/courses" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Courses</Link>
           <Link href="/services" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
+          <Link href="/support" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">🎧 Support</Link>
           {!isStandalone && (
             <Link
               href="/install"
@@ -284,6 +285,7 @@ export default function Nav() {
             <Link href="/" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Home</Link>
             <Link href="/courses" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Courses</Link>
             <Link href="/services" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
+            <Link href="/support" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🎧 Support</Link>
             {!isStandalone && (
               <Link href="/install" onClick={() => setMenuOpen(false)} className="inline-flex items-center gap-1.5 whitespace-nowrap py-2 hover:text-indigo-600 dark:hover:text-indigo-400">📲 Get the App</Link>
             )}

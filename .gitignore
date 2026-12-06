@@ -42,6 +42,8 @@ next-env.d.ts
 
 # database (user data — don't commit)
 /data/db.json
+/data/enterprise.json
+/data/*.json
 
 # temp files
 tunnel_*.txt
