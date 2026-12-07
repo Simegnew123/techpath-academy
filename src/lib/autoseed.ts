@@ -2,6 +2,7 @@
 // This ensures courses appear automatically on fresh deployments (e.g. Render.com)
 import { readDB, mutate, uid, nowISO, createQuiz, createQuestion } from "@/lib/store";
 import { ensureEnterpriseSeed } from "@/lib/enterprise";
+import { ensureLabToolsSeed } from "@/lib/labTools";
 import { createCourse, createModule, addLesson, getCourseBySlug, createCTFChallenge, createLabConfig } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
 import bcrypt from "bcryptjs";
@@ -433,6 +434,9 @@ export function autoSeed() {
 
   // Enterprise tier seed — organizations / knowledge base / security findings
   ensureEnterpriseSeed();
+
+  // Lab tools seed — interactive lab tools for courses
+  ensureLabToolsSeed();
 
   console.log("[autoseed] Done! " + readDB().courses.length + " courses, 7 categories, reviews created.");
   } catch (err) {

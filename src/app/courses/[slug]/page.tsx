@@ -231,6 +231,18 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                     )}
                   </div>
                 )}
+
+                {/* Labs & Tools (enrolled students only) */}
+                {access && (
+                  <div className="mt-5 border-t border-slate-100 pt-4">
+                    <Link
+                      href={`/courses/${course.slug}/labs`}
+                      className="block rounded-xl bg-violet-50 border border-violet-200 px-4 py-3 text-center font-semibold text-violet-700 transition hover:bg-violet-100"
+                    >
+                      🧪 Labs & Tools
+                    </Link>
+                  </div>
+                )}
               </div>
             </div>
           </div>
