@@ -111,6 +111,9 @@ export default function Nav() {
           <Link href="/courses" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Courses</Link>
           <Link href="/services" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
           <Link href="/support" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">🎧 Support</Link>
+          <Link href="/sessions" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">📅 Live</Link>
+          <Link href="/programs" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">🎓 Programs</Link>
+          <Link href="/onboarding" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">🚀 Onboarding</Link>
           {!isStandalone && (
             <Link
               href="/install"
@@ -286,6 +289,9 @@ export default function Nav() {
             <Link href="/courses" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Courses</Link>
             <Link href="/services" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
             <Link href="/support" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🎧 Support</Link>
+            <Link href="/sessions" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">📅 Live Sessions</Link>
+            <Link href="/programs" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🎓 Programs</Link>
+            <Link href="/onboarding" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🚀 Onboarding</Link>
             {!isStandalone && (
               <Link href="/install" onClick={() => setMenuOpen(false)} className="inline-flex items-center gap-1.5 whitespace-nowrap py-2 hover:text-indigo-600 dark:hover:text-indigo-400">📲 Get the App</Link>
             )}
