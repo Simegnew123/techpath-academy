@@ -71,6 +71,22 @@ services:
       - key: SMTP_FROM_EMAIL
         sync: false
 
+      # ── VILT live-session reminders ──
+      # Reminder lead times (minutes before session start): 24h and 15m.
+      - key: REMINDER_1_MINUTES
+        sync: false
+      - key: REMINDER_2_MINUTES
+        sync: false
+      # How often the in-process scheduler checks for due reminders (minutes).
+      - key: REMINDER_SWEEP_MINUTES
+        sync: false
+      # "false" disables the in-process scheduler (drive via external cron instead).
+      - key: ENABLE_SESSION_REMINDERS
+        sync: false
+      # Shared secret for POST /api/sessions/reminders (Bearer or ?secret=).
+      - key: CRON_SECRET
+        sync: false
+
       # ── Security ──
       - key: NEXTAUTH_SECRET
         generateValue: true

@@ -58,6 +58,7 @@ export type SessionRegistration = {
   joinedAt: string | null;
   leftAt: string | null;
   attended: boolean;
+  remindersSent?: string[];   // e.g. ["24h", "15m"] — reminder keys already delivered
 };
 
 // ===============================================================
@@ -312,23 +313,51 @@ export function registerForSession(
   return reg;
 }
 
-export function cancelRegistration(sessionId: string, userId: string): boolean {
+export function cancelRegistration(
+  sessionId: string,
+  userId: string
+): { cancelled: boolean; promoted: SessionRegistration | null } {
   const db = readDB();
   const reg = db.sessionRegistrations.find(
     r => r.sessionId === sessionId && r.userId === userId && r.status === "registered"
   );
-  if (!reg) return false;
+  if (!reg) return { cancelled: false, promoted: null };
   reg.status = "cancelled";
 
   // Promote first waitlist entry
   const waitlist = db.sessionRegistrations
     .filter(r => r.sessionId === sessionId && r.status === "waitlist")
     .sort((a, b) => new Date(a.registeredAt).getTime() - new Date(b.registeredAt).getTime());
+  let promoted: SessionRegistration | null = null;
   if (waitlist.length > 0) {
-    waitlist[0].status = "registered";
+    promoted = waitlist[0];
+    promoted.status = "registered";
+    promoted.remindersSent = [];   // promoted user starts fresh so reminders still fire
   }
   writeDB(db);
-  return true;
+  return { cancelled: true, promoted };
+}
+
+/** Record which reminders have been delivered for a registration (dedup key tracking). */
+export function markRemindersSent(sessionId: string, userId: string, keys: string[]): void {
+  const db = readDB();
+  const reg = db.sessionRegistrations.find(
+    r => r.sessionId === sessionId && r.userId === userId && r.status === "registered"
+  );
+  if (!reg) return;
+  reg.remindersSent = Array.from(new Set([...(reg.remindersSent || []), ...keys]));
+  writeDB(db);
+}
+
+/** Scheduled sessions that have not yet started within the look-ahead window. */
+export function getSessionsNeedingReminders(withinMinutes = 1440): TrainingSession[] {
+  const now = Date.now();
+  return readDB()
+    .trainingSessions.filter(s => s.status === "scheduled")
+    .filter(s => {
+      const minutesUntil = (new Date(s.startTime).getTime() - now) / 60000;
+      return minutesUntil > 0 && minutesUntil <= withinMinutes;
+    });
 }
 
 export function markAttendance(sessionId: string, userId: string, checkInCode: string): boolean {

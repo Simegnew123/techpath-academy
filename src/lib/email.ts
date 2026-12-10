@@ -1,16 +1,25 @@
 import nodemailer, { Transporter } from "nodemailer";
+import type { TrainingSession } from "./lmsModules";
 
 /* ─────────────────────────────────────────────
    Email Service — TechPath Academy
-   Sends: welcome, payment receipt, course completion
+   Sends: welcome, payment receipt, course completion,
+          VILT session invites, waitlist promotions, reminders
    Gracefully degrades to console log if SMTP not configured
    ───────────────────────────────────────────── */
+
+type EmailAttachment = {
+  filename: string;
+  content: string;      // utf-8 string or base64
+  contentType?: string; // e.g. "text/calendar; method=REQUEST; charset=UTF-8"
+};
 
 type EmailVars = {
   to: string;
   toName: string;
   subject: string;
   html: string;
+  attachments?: EmailAttachment[];
 };
 
 // ── SMTP Transport ──
@@ -39,6 +48,11 @@ function getTransport(): Transporter | null {
 const FROM_NAME = process.env.SMTP_FROM_NAME || "TechPath Academy";
 const FROM_EMAIL = process.env.SMTP_FROM_EMAIL || process.env.SMTP_USER || "noreply@techpath.academy";
 const SITE_URL = process.env.SITE_URL || "https://techpath-academy.onrender.com";
+
+/** True when real SMTP delivery is configured (host + credentials present). */
+export function isEmailConfigured(): boolean {
+  return !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
 
 // ── Base template ──
 function emailTemplate(title: string, contentHtml: string): string {
@@ -74,7 +88,7 @@ function emailTemplate(title: string, contentHtml: string): string {
 }
 
 // ── Core send function ──
-async function sendEmail({ to, toName, subject, html }: EmailVars): Promise<boolean> {
+async function sendEmail({ to, toName, subject, html, attachments }: EmailVars): Promise<boolean> {
   const transport = getTransport();
   const fullHtml = emailTemplate(subject, html);
 
@@ -83,6 +97,7 @@ async function sendEmail({ to, toName, subject, html }: EmailVars): Promise<bool
     console.log(`\n📧 [EMAIL] ─────────────────────────────`);
     console.log(`   To: ${toName} <${to}>`);
     console.log(`   Subject: ${subject}`);
+    if (attachments?.length) console.log(`   Attachments: ${attachments.map(a => a.filename).join(", ")}`);
     console.log(`   ⚠️  SMTP not configured — email not actually sent`);
     console.log(`   Set SMTP_HOST, SMTP_USER, SMTP_PASS to enable real delivery\n`);
     return false;
@@ -94,6 +109,11 @@ async function sendEmail({ to, toName, subject, html }: EmailVars): Promise<bool
       to: `"${toName}" <${to}>`,
       subject,
       html: fullHtml,
+      attachments: attachments?.map(a => ({
+        filename: a.filename,
+        content: a.content,
+        contentType: a.contentType,
+      })),
     });
     console.log(`📧 [EMAIL] Sent "${subject}" to ${to}`);
     return true;
@@ -261,4 +281,197 @@ export async function sendAdminNotificationEmail(
     subject: `[TechPath] ${subject}`,
     html: `<p style="font-size:15px;color:#475569;line-height:1.7;">${message}</p>`,
   });
+}
+
+/* ─────────────────────────────────────────────
+   VILT — Live Online Training Session emails
+   ───────────────────────────────────────────── */
+
+const PLATFORM_LABEL: Record<string, string> = {
+  zoom: "Zoom", teams: "Microsoft Teams", meet: "Google Meet", other: "Online",
+};
+
+function fmtSessionTime(iso: string, tz: string): string {
+  try {
+    return new Date(iso).toLocaleString("en-US", {
+      weekday: "long", year: "numeric", month: "long", day: "numeric",
+      hour: "2-digit", minute: "2-digit", timeZone: tz || "UTC",
+    });
+  } catch {
+    return new Date(iso).toUTCString();
+  }
+}
+
+function icsFilename(session: TrainingSession): string {
+  return `${session.title.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.ics`;
+}
+
+function icsAttachment(session: TrainingSession, ics: string): EmailAttachment {
+  return {
+    filename: icsFilename(session),
+    content: ics,
+    contentType: "text/calendar; method=REQUEST; charset=UTF-8",
+  };
+}
+
+/** Confirmation email sent when a student successfully registers (or joins the waitlist). */
+export async function sendSessionRegistrationEmail(
+  name: string,
+  email: string,
+  session: TrainingSession,
+  ics: string | null,
+  isWaitlist: boolean
+): Promise<boolean> {
+  const platform = PLATFORM_LABEL[session.meetingPlatform] || "Online";
+  const when = fmtSessionTime(session.startTime, session.timezone);
+
+  const contentHtml = isWaitlist ? `
+    <h2 style="margin:0 0 16px;font-size:20px;color:#1e293b;">You're on the waitlist 📋</h2>
+    <p style="margin:0 0 16px;font-size:15px;color:#475569;line-height:1.7;">
+      Hi ${name.split(" ")[0]}, the session below is currently full, so you've been added to the waitlist.
+      If a seat opens up, you'll be <strong>automatically promoted</strong> and we'll email you a calendar invite right away.
+    </p>
+    ${sessionSummaryBlock(session, platform, when)}
+    <p style="margin:24px 0 0;font-size:13px;color:#94a3b8;">
+      No action is needed right now. You can view the session anytime at
+      <a href="${SITE_URL}/sessions/${session.id}" style="color:#6366f1;">${SITE_URL}/sessions/${session.id}</a>.
+    </p>` : `
+    <h2 style="margin:0 0 16px;font-size:20px;color:#1e293b;">You're registered ✅</h2>
+    <p style="margin:0 0 16px;font-size:15px;color:#475569;line-height:1.7;">
+      Hi ${name.split(" ")[0]}, your seat for the live session below is confirmed. A calendar invite (.ics)
+      is attached to this email — open it to add the session to your calendar. We'll also remind you before it starts.
+    </p>
+    ${sessionSummaryBlock(session, platform, when)}
+    <div style="text-align:center;margin:28px 0;">
+      <a href="${SITE_URL}/sessions/${session.id}"
+         style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 36px;border-radius:8px;">
+        View Session Details →
+      </a>
+    </div>
+    <p style="margin:24px 0 0;font-size:13px;color:#94a3b8;">
+      Can't make it? You can cancel your registration from the session page.
+    </p>`;
+
+  return sendEmail({
+    to: email,
+    toName: name,
+    subject: isWaitlist ? `Waitlisted — ${session.title}` : `Registered — ${session.title}`,
+    html: contentHtml,
+    attachments: ics ? [icsAttachment(session, ics)] : undefined,
+  });
+}
+
+/** Email sent when a waitlisted student is promoted to a confirmed seat. */
+export async function sendWaitlistPromotionEmail(
+  name: string,
+  email: string,
+  session: TrainingSession,
+  ics: string
+): Promise<boolean> {
+  const platform = PLATFORM_LABEL[session.meetingPlatform] || "Online";
+  const when = fmtSessionTime(session.startTime, session.timezone);
+
+  const contentHtml = `
+    <h2 style="margin:0 0 16px;font-size:20px;color:#1e293b;">A seat opened up! 🎉</h2>
+    <p style="margin:0 0 16px;font-size:15px;color:#475569;line-height:1.7;">
+      Good news, ${name.split(" ")[0]} — you've been promoted from the waitlist and now have a
+      <strong>confirmed seat</strong> for the session below. Your calendar invite is attached.
+    </p>
+    ${sessionSummaryBlock(session, platform, when)}
+    <div style="text-align:center;margin:28px 0;">
+      <a href="${SITE_URL}/sessions/${session.id}"
+         style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 36px;border-radius:8px;">
+        View Session Details →
+      </a>
+    </div>`;
+
+  return sendEmail({
+    to: email,
+    toName: name,
+    subject: `Seat confirmed — ${session.title}`,
+    html: contentHtml,
+    attachments: [icsAttachment(session, ics)],
+  });
+}
+
+/** Reminder email sent before a session starts. */
+export async function sendSessionReminderEmail(
+  name: string,
+  email: string,
+  session: TrainingSession,
+  minutesUntil: number,
+  kind: "24h" | "15m"
+): Promise<boolean> {
+  const platform = PLATFORM_LABEL[session.meetingPlatform] || "Online";
+  const when = fmtSessionTime(session.startTime, session.timezone);
+  const lead = kind === "24h" ? "starts tomorrow" : `starts in about ${Math.max(1, minutesUntil)} minutes`;
+
+  const contentHtml = `
+    <h2 style="margin:0 0 16px;font-size:20px;color:#1e293b;">⏰ Reminder: your session ${lead}</h2>
+    <p style="margin:0 0 16px;font-size:15px;color:#475569;line-height:1.7;">
+      Hi ${name.split(" ")[0]}, this is a reminder that the live session below is coming up.
+      Make sure you can join on ${platform} a few minutes early.
+    </p>
+    ${sessionSummaryBlock(session, platform, when)}
+    <div style="text-align:center;margin:28px 0;">
+      <a href="${session.meetingUrl || `${SITE_URL}/sessions/${session.id}`}"
+         style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 36px;border-radius:8px;">
+        ${session.meetingUrl ? "Join Session →" : "View Session →"}
+      </a>
+    </div>`;
+
+  return sendEmail({
+    to: email,
+    toName: name,
+    subject: `⏰ Reminder — ${session.title} (${lead})`,
+    html: contentHtml,
+  });
+}
+
+/** Cancellation confirmation (session cancelled by an instructor/admin). */
+export async function sendSessionCancelledEmail(
+  name: string,
+  email: string,
+  session: TrainingSession
+): Promise<boolean> {
+  const when = fmtSessionTime(session.startTime, session.timezone);
+  const contentHtml = `
+    <h2 style="margin:0 0 16px;font-size:20px;color:#1e293b;">Session cancelled 😔</h2>
+    <p style="margin:0 0 16px;font-size:15px;color:#475569;line-height:1.7;">
+      Hi ${name.split(" ")[0]}, unfortunately the session below has been cancelled by the organiser.
+      We apologise for the inconvenience — please check the sessions page for rescheduled dates.
+    </p>
+    <div style="background:#f8fafc;border-radius:10px;padding:20px;margin:16px 0;">
+      <p style="margin:0;font-size:16px;font-weight:600;color:#1e293b;">${session.title}</p>
+      <p style="margin:6px 0 0;font-size:14px;color:#64748b;">${when} (${session.timezone})</p>
+    </div>
+    <div style="text-align:center;margin:28px 0;">
+      <a href="${SITE_URL}/sessions"
+         style="display:inline-block;background:#6366f1;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 36px;border-radius:8px;">
+        Browse Other Sessions →
+      </a>
+    </div>`;
+  return sendEmail({
+    to: email,
+    toName: name,
+    subject: `Cancelled — ${session.title}`,
+    html: contentHtml,
+  });
+}
+
+function sessionSummaryBlock(session: TrainingSession, platform: string, when: string): string {
+  return `
+    <div style="background:#f8fafc;border-radius:10px;padding:20px;margin:16px 0;">
+      <p style="margin:0 0 12px;font-size:16px;font-weight:600;color:#1e293b;">${session.title}</p>
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr><td style="padding:3px 0;font-size:14px;color:#64748b;width:110px;">📅 When</td>
+            <td style="padding:3px 0;font-size:14px;color:#334155;">${when} <span style="color:#94a3b8;">(${session.timezone})</span></td></tr>
+        <tr><td style="padding:3px 0;font-size:14px;color:#64748b;">👤 Instructor</td>
+            <td style="padding:3px 0;font-size:14px;color:#334155;">${session.instructorName}</td></tr>
+        <tr><td style="padding:3px 0;font-size:14px;color:#64748b;">💻 Platform</td>
+            <td style="padding:3px 0;font-size:14px;color:#334155;">${platform}</td></tr>
+        ${session.meetingUrl ? `<tr><td style="padding:3px 0;font-size:14px;color:#64748b;">🔗 Link</td>
+            <td style="padding:3px 0;font-size:14px;"><a href="${session.meetingUrl}" style="color:#6366f1;">${session.meetingUrl}</a></td></tr>` : ""}
+      </table>
+    </div>`;
 }
