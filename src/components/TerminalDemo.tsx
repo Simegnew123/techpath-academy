@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useRef, useEffect, useCallback } from "react";
 
 type Line = { type: "input" | "output" | "system"; text: string };
 
-const BANNER = `TechPath Virtual Lab v2.0 — type "help" to get started.
-Try: ping 8.8.8.8 · nmap scanme.example.com · ifconfig`;
+const BANNER = `TechPath Virtual Lab v2.0 — simulated sandbox, no real hosts are scanned.
+Type "help" or tap a command chip below to begin.`;
 
 const COMMANDS: Record<string, (args: string[]) => string> = {
   help: () =>
@@ -75,16 +76,19 @@ export default function TerminalDemo() {
   ]);
   const [input, setInput] = useState("");
   const [history, setHistory] = useState<string[]>([]);
+  const [hasRun, setHasRun] = useState(false);
   const [historyIdx, setHistoryIdx] = useState(-1);
-  const endRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Keep the newest output visible — scroll only the terminal body, never the page
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
   }, [lines]);
 
   const runCommand = useCallback((raw: string) => {
     const trimmed = raw.trim();
+    if (trimmed) setHasRun(true);
     const newLines: Line[] = [{ type: "input", text: trimmed }];
 
     if (trimmed === "clear") {
@@ -149,10 +153,13 @@ export default function TerminalDemo() {
         <span className="h-3 w-3 rounded-full bg-yellow-500" />
         <span className="h-3 w-3 rounded-full bg-green-500" />
         <span className="ml-2 font-mono text-xs text-slate-400">guest@techpath-lab: ~</span>
+        <span className="ml-auto rounded bg-slate-700 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+          Simulated sandbox
+        </span>
       </div>
 
       {/* Terminal body */}
-      <div className="h-56 overflow-y-auto p-4 font-mono text-[13px] leading-relaxed">
+      <div ref={bodyRef} className="h-56 overflow-y-auto p-4 font-mono text-[13px] leading-relaxed">
         {lines.map((line, i) => (
           <div key={i} className="whitespace-pre-wrap">
             {line.type === "system" && (
@@ -191,29 +198,42 @@ export default function TerminalDemo() {
             placeholder="type a command..."
           />
         </form>
-        <div ref={endRef} />
       </div>
     </div>
 
-      {/* Quick command chips — tap instead of type on mobile */}
-      <div className="flex flex-wrap gap-1.5">
+      {/* Quick command chips — two neat rows, tap instead of type */}
+      <div className="space-y-1.5">
         {[
-          "ping 8.8.8.8",
-          "nmap scanme",
-          "ifconfig",
-          "whoami",
-          "ls",
-          "cat README.txt",
-        ].map((cmd) => (
-          <button
-            key={cmd}
-            onClick={() => runCommand(cmd === "nmap scanme" ? "nmap scanme.example.com" : cmd)}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 transition hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-indigo-500 dark:hover:bg-indigo-950 dark:hover:text-indigo-300"
-          >
-            {cmd}
-          </button>
+          ["help", "whoami", "ifconfig", "ping 8.8.8.8"],
+          ["nmap scanme.example.com", "cat README.txt"],
+        ].map((row, rowIdx) => (
+          <div key={rowIdx} className="flex flex-wrap gap-1.5">
+            {row.map((cmd) => (
+              <button
+                key={cmd}
+                onClick={() => runCommand(cmd)}
+                className="rounded-md border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs text-slate-700 transition hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-indigo-500 dark:hover:bg-indigo-950 dark:hover:text-indigo-300"
+              >
+                {cmd}
+              </button>
+            ))}
+          </div>
         ))}
       </div>
+
+      {/* Contextual next step — appears once the visitor has run a command */}
+      {hasRun && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2.5 text-xs text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+          <span aria-hidden="true">💡</span>
+          <span>Nice work! Ready for full nmap scans, firewall and hardening labs?</span>
+          <Link
+            href="/courses/kali-linux-for-penetration-testing"
+            className="font-semibold text-indigo-700 underline decoration-indigo-300 underline-offset-2 transition hover:text-indigo-900 dark:text-indigo-300 dark:hover:text-indigo-100"
+          >
+            Launch the Kali Linux labs →
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

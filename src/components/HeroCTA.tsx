@@ -13,14 +13,23 @@ export default function HeroCTA() {
       .catch(() => setLoggedIn(false));
   }, []);
 
+  // Scroll the visitor straight into the sandboxed terminal (right column / below on mobile)
+  const scrollToLab = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    document
+      .getElementById("virtual-lab")
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.getElementById("virtual-lab")?.querySelector<HTMLInputElement>("input")?.focus();
+  };
+
   if (loggedIn) {
     return (
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="mt-8 flex flex-wrap items-center gap-3">
         <Link
           href="/dashboard"
           className="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700"
         >
-          Resume Learning
+          Resume Learning →
         </Link>
         <Link
           href="/courses"
@@ -33,18 +42,19 @@ export default function HeroCTA() {
   }
 
   return (
-    <div className="mt-8 flex flex-wrap gap-3">
-      <Link
-        href="/courses"
+    <div className="mt-8 flex flex-wrap items-center gap-3">
+      <a
+        href="#virtual-lab"
+        onClick={scrollToLab}
         className="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700"
       >
-        Browse Courses
-      </Link>
+        Start Free Lab →
+      </a>
       <Link
-        href="/register"
+        href="/courses"
         className="rounded-xl border border-slate-300 px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-600 dark:text-slate-200 dark:hover:border-indigo-500"
       >
-        Try a Free Lesson
+        Browse Courses
       </Link>
     </div>
   );

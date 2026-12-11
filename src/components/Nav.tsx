@@ -70,6 +70,12 @@ export default function Nav() {
     window.location.href = "/";
   };
 
+  // Resources dropdown — platform tools first, then learning extras
+  const platformLinks = [
+    { href: "/onboarding", label: "Onboarding", icon: "🚀" },
+    { href: "/support", label: "Support", icon: "🎧" },
+    ...(isStandalone ? [] : [{ href: "/install", label: "Get App", icon: "📲" }]),
+  ];
   const resourcesLinks = [
     { href: "/books", label: "Library", icon: "📚" },
     { href: "/flashcards", label: "Flashcards", icon: "🃏" },
@@ -102,26 +108,15 @@ export default function Nav() {
           <span>TechPath <span className="text-indigo-600 dark:text-indigo-400">Academy</span></span>
         </Link>
 
-        {/* Desktop nav */}
+        {/* Desktop nav — 5 core links; the rest lives under Resources ▾ */}
         <nav
-          className="hidden items-center gap-5 text-sm font-medium text-slate-600 dark:text-slate-300 lg:flex"
+          className="hidden items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300 lg:flex"
           aria-label="Main navigation"
         >
-          <Link href="/" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Home</Link>
           <Link href="/courses" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Courses</Link>
+          <Link href="/programs" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Programs</Link>
+          <Link href="/sessions" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Live Sessions</Link>
           <Link href="/services" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
-          <Link href="/support" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">🎧 Support</Link>
-          <Link href="/sessions" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">📅 Live</Link>
-          <Link href="/programs" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">🎓 Programs</Link>
-          <Link href="/onboarding" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">🚀 Onboarding</Link>
-          {!isStandalone && (
-            <Link
-              href="/install"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400"
-            >
-              <span aria-hidden="true">📲</span> Get App
-            </Link>
-          )}
 
           {/* Resources dropdown */}
           <div ref={resourcesRef} className="relative">
@@ -140,10 +135,29 @@ export default function Nav() {
             {resourcesOpen && (
               <div
                 id="resources-menu"
-                className="absolute left-0 top-full mt-2 w-48 rounded-xl border border-slate-200 bg-white py-2 shadow-lg dark:border-slate-700 dark:bg-slate-800"
+                className="absolute left-0 top-full mt-2 w-56 rounded-xl border border-slate-200 bg-white py-2 shadow-lg dark:border-slate-700 dark:bg-slate-800"
                 role="menu"
                 aria-label="Resources"
               >
+                <p className="px-4 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Platform
+                </p>
+                {platformLinks.map((r) => (
+                  <Link
+                    key={r.href}
+                    href={r.href}
+                    onClick={() => setResourcesOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 hover:text-indigo-600 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-indigo-400"
+                    role="menuitem"
+                  >
+                    <span className="text-base" aria-hidden="true">{r.icon}</span>
+                    {r.label}
+                  </Link>
+                ))}
+                <div className="my-1 border-t border-slate-100 dark:border-slate-700" />
+                <p className="px-4 pb-1 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  Learning
+                </p>
                 {resourcesLinks.map((r) => (
                   <Link
                     key={r.href}
@@ -285,16 +299,19 @@ export default function Nav() {
             <div className="mb-2">
               <SearchBar />
             </div>
-            <Link href="/" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Home</Link>
             <Link href="/courses" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Courses</Link>
-            <Link href="/services" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
-            <Link href="/support" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🎧 Support</Link>
+            <Link href="/programs" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Programs</Link>
             <Link href="/sessions" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">📅 Live Sessions</Link>
-            <Link href="/programs" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🎓 Programs</Link>
+            <Link href="/services" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
+            <div className="my-2 border-t border-slate-100 dark:border-slate-700" />
+            <p className="pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Platform</p>
             <Link href="/onboarding" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🚀 Onboarding</Link>
+            <Link href="/support" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🎧 Support</Link>
             {!isStandalone && (
               <Link href="/install" onClick={() => setMenuOpen(false)} className="inline-flex items-center gap-1.5 whitespace-nowrap py-2 hover:text-indigo-600 dark:hover:text-indigo-400">📲 Get the App</Link>
             )}
+            <div className="my-2 border-t border-slate-100 dark:border-slate-700" />
+            <p className="pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Learning</p>
             <Link href="/books" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">📚 Library</Link>
             <Link href="/flashcards" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🃏 Flashcards</Link>
             <Link href="/jobs" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">💼 Jobs</Link>
