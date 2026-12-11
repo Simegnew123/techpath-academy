@@ -398,14 +398,14 @@ export function autoSeed() {
 
     } // end bug bounty course guard
 
-    // ── Ransomware Defense & Malware Analysis Lab (draft — visible in admin, pending review) ──
+    // ── Ransomware Defense & Malware Analysis Lab (published) ──
     if (!existingTitles.includes("ransomware defense & malware analysis lab")) {
       console.log("[autoseed] Adding missing course: Ransomware Defense & Malware Analysis Lab");
       const cRD = createCourse({
         title: "Ransomware Defense & Malware Analysis Lab",
         categoryId: "cat-cyber-security",
         description: "Learn how ransomware works by building your own safe malware analysis lab. Includes guided analysis of real samples, incident response drills, and a hands-on capstone project. Suitable for students with basic IT and networking knowledge.",
-        coverImage: "", price: 7500, published: false, instructorId: instrId,
+        coverImage: "", price: 7500, published: true, instructorId: instrId,
         level: "Intermediate" as const, language: "English", slug: "ransomware-defense-malware-lab",
       });
 
