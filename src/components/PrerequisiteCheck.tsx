@@ -5,6 +5,7 @@ import Link from "next/link";
 
 type Prerequisite = {
   id: string;
+  slug: string;
   title: string;
   level: string;
 };
@@ -67,7 +68,7 @@ export default function PrerequisiteCheck({ courseId }: Props) {
             {data.missing.map((p) => (
               <li key={p.id}>
                 <Link
-                  href={`/courses/${p.id}`}
+                  href={`/courses/${p.slug || p.id}`}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-sm font-medium text-amber-800 shadow-sm transition hover:bg-amber-100 dark:bg-slate-800 dark:text-amber-400 dark:hover:bg-slate-700"
                 >
                   <span>🔒</span>

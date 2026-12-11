@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
       type: "ctf_solved",
       title: `🎯 CTF Challenge Solved!`,
       message: `You solved "${challenge.title}" and earned ${challenge.points} XP!`,
-      link: `/courses/${challenge.courseId}`,
+      link: `/courses/${d.courses.find((c) => c.id === challenge.courseId)?.slug || challenge.courseId}`,
     });
   });
 

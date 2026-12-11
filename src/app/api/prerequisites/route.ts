@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   const prereqs = prereqIds
     .map((id) => db.courses.find((c) => c.id === id))
     .filter(Boolean)
-    .map((c) => ({ id: c!.id, title: c!.title, level: c!.level }));
+    .map((c) => ({ id: c!.id, slug: c!.slug, title: c!.title, level: c!.level }));
 
   // Check if user has completed the prerequisites
   const user = await getCurrentUser();

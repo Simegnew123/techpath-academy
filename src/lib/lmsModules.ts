@@ -10,6 +10,7 @@
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
+import { readDB as readMainDB } from "./store";
 
 // ---------------------------------------------------------------
 // Utility
@@ -599,9 +600,56 @@ export function getExpiringCompliance(userId: string, withinDays = 30): ProgramE
 // Seed data
 // ===============================================================
 
+// Legacy seeded programs referenced placeholder course IDs that never matched
+// real courses (which use generated IDs). Map them to real course slugs so
+// program pages can resolve titles and working /courses/<slug> links.
+const LEGACY_PROGRAM_COURSE_SLUGS: Record<string, string> = {
+  "course-net-plus": "networking-fundamentals",
+  "course-linux-sec": "linux-administration",
+  "course-eth-hack": "ethical-hacking-basics",
+  "course-ir": "ransomware-defense-malware-lab",
+  "course-cyber-aware": "cyber-security-essentials",
+  "course-adv-net": "kali-linux-for-penetration-testing",
+};
+
+/** Rewrites unresolvable program course refs to real course IDs; drops refs that can't be resolved. Returns true if anything changed. */
+function repairProgramCourseRefs(db: LmsModulesDB): boolean {
+  const courses = readMainDB().courses;
+  let anyChanged = false;
+  for (const p of db.programs) {
+    if (!Array.isArray(p.courses) || p.courses.length === 0) continue;
+    let progChanged = false;
+    const resolved: ProgramCourse[] = [];
+    for (const ref of p.courses) {
+      if (courses.some((c) => c.id === ref.courseId)) {
+        resolved.push(ref);
+        continue;
+      }
+      const slug = LEGACY_PROGRAM_COURSE_SLUGS[ref.courseId];
+      const real = slug ? courses.find((c) => c.slug === slug) : undefined;
+      if (real) {
+        resolved.push({ ...ref, courseId: real.id });
+        progChanged = true;
+      } else {
+        progChanged = true; // drop unresolvable ref
+      }
+    }
+    if (progChanged) {
+      p.courses = resolved;
+      anyChanged = true;
+    }
+  }
+  return anyChanged;
+}
+
 export function ensureLmsModulesSeed() {
   const db = readDB();
   if (db.trainingSessions.length > 0 || db.onboardingTracks.length > 0 || db.programs.length > 0) {
+    // Migration: repair legacy placeholder course references in already-seeded DBs
+    if (repairProgramCourseRefs(db)) {
+      writeDB(db);
+      console.log("[lms-modules] Migrated program course references to real course IDs");
+    }
     return; // already seeded
   }
 
@@ -791,6 +839,9 @@ export function ensureLmsModulesSeed() {
       m.programId = p.id;
     }
   }
+
+  // Resolve placeholder course IDs to real course IDs
+  repairProgramCourseRefs(db);
 
   writeDB(db);
   console.log("[lms-modules] Seeded VILT sessions, onboarding tracks, programs");

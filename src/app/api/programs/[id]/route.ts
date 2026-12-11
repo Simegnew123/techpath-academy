@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { readDB } from "@/lib/store";
 import {
   getProgram, enrollInProgram, getProgramEnrollments,
   getProgramEnrollmentCount, updateProgram, deleteProgram,
@@ -15,9 +16,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const enrollments = getProgramEnrollments(id);
   const myEnrollment = user ? enrollments.find(e => e.userId === user.id && e.status === "active") : null;
 
+  // Resolve course references to real courses (title/slug) so the UI can link by slug
+  const courses = readDB().courses;
+  const resolvedCourses = (program.courses || []).map((pc) => {
+    const c = courses.find((x) => x.id === pc.courseId);
+    return {
+      ...pc,
+      title: c?.title || null,
+      slug: c?.slug || null,
+      level: c?.level || null,
+      published: c ? !!c.published : false,
+    };
+  });
+
   return NextResponse.json({
     program: {
       ...program,
+      courses: resolvedCourses,
       enrollmentCount: getProgramEnrollmentCount(id),
     },
     myEnrollment,

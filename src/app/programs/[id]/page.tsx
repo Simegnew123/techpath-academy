@@ -12,7 +12,7 @@ type ProgramDetail = {
   badgeIcon: string;
   bannerColor: string;
   durationWeeks: number;
-  courses: { courseId: string; order: number; required: boolean }[];
+  courses: { courseId: string; order: number; required: boolean; title?: string | null; slug?: string | null; level?: string | null; published?: boolean }[];
   milestones: {
     id: string;
     title: string;
@@ -208,11 +208,17 @@ export default function ProgramDetailPage() {
                   <span className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-sm font-bold text-slate-600">
                     {c.order}
                   </span>
-                  <div className="flex-1">
-                    <span className="text-sm text-slate-700">Course ID: {c.courseId}</span>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm text-slate-700">{c.title || "Course unavailable"}</span>
+                    {c.level && <span className="ml-2 text-xs text-slate-400">{c.level}</span>}
                     {c.required && <span className="ml-2 text-xs text-red-500">Required</span>}
+                    {c.slug && !c.published && <span className="ml-2 text-xs text-amber-500">Draft</span>}
                   </div>
-                  <Link href={`/courses/${c.courseId}`} className="text-xs text-blue-600 hover:underline">Open →</Link>
+                  {c.slug ? (
+                    <Link href={`/courses/${c.slug}`} className="text-xs text-blue-600 hover:underline">Open →</Link>
+                  ) : (
+                    <span className="text-xs text-slate-400" title={`Course ${c.courseId} not found`}>Unavailable</span>
+                  )}
                 </div>
               ))}
             </div>

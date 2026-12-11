@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
         type: "lab_complete",
         title: "🧪 Lab Completed!",
         message: `You completed the lab "${lab.title}". +100 XP`,
-        link: `/courses/${lab.courseId}`,
+        link: `/courses/${d.courses.find((c) => c.id === lab.courseId)?.slug || lab.courseId}`,
       });
     }
   });
