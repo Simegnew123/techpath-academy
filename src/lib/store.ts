@@ -26,9 +26,49 @@ export type User = {
   securityAnswerHash?: string; // bcrypt hash of the answer (lowercased, trimmed)
   mfaEnabled?: boolean;        // TOTP-based MFA
   mfaSecret?: string;          // base32 TOTP secret
+  orgId?: string;              // enterprise organization id
+  ssoProviderId?: string;      // SSO provider that created/linked this user
+  ssoLinkedAt?: string;        // ISO timestamp of SSO link
+  lastLoginAt?: string;        // ISO timestamp of last login (any method)
+  deactivatedAt?: string;      // ISO timestamp when deactivated (cannot log in)
 };
 
 export type Session = { token: string; userId: string; expiresAt: string };
+
+// ---------------------------------------------------------------
+// Enterprise: SSO (OIDC) providers & API keys
+// ---------------------------------------------------------------
+
+export type SSOProviderType = "azure" | "google" | "okta" | "generic";
+
+export type SSOProvider = {
+  id: string;
+  name: string;                    // display name, e.g. "Commercial Bank of Ethiopia"
+  type: SSOProviderType;
+  discoveryUrl: string;            // full .well-known/openid-configuration URL
+  clientId: string;
+  clientSecret: string;            // stored server-side only
+  domains: string[];               // email domains routed to this provider, e.g. ["cbe.com.et"]
+  defaultRole: Role;               // role assigned on JIT provisioning
+  orgId?: string;                  // organization assigned on JIT provisioning
+  autoProvision: boolean;          // create user on first SSO login
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type APIKey = {
+  id: string;
+  name: string;
+  prefix: string;                  // first 8 chars of the key, e.g. "tpa_1a2b"
+  keyHash: string;                 // sha256 hex of full key
+  scopes: string[];                // e.g. ["courses:read", "scim"]
+  orgId?: string;
+  userId: string;                  // creator (admin)
+  lastUsedAt?: string;
+  createdAt: string;
+  revokedAt?: string;
+};
 
 export type Category = {
   id: string;
@@ -836,6 +876,8 @@ export type DB = {
   // Phase 5: Ecosystem Integrations
   webhookConfigs: WebhookConfig[];
   webhookLogs: WebhookLog[];
+  ssoProviders: SSOProvider[];
+  apiKeys: APIKey[];
   botIntegrations: BotIntegration[];
   // Phase 5: Peer Review & Career Bridge
   peerReviews: PeerReview[];
@@ -907,6 +949,8 @@ const emptyDB = (): DB => ({
   aiGenerationJobs: [],
   webhookConfigs: [],
   webhookLogs: [],
+  ssoProviders: [],
+  apiKeys: [],
   botIntegrations: [],
   peerReviews: [],
   capstoneProjects: [],
@@ -1057,6 +1101,8 @@ function migrateDB(db: DB) {
   if (!db.aiGenerationJobs) db.aiGenerationJobs = [];
   if (!db.webhookConfigs) db.webhookConfigs = [];
   if (!db.webhookLogs) db.webhookLogs = [];
+  if (!db.ssoProviders) db.ssoProviders = [];
+  if (!db.apiKeys) db.apiKeys = [];
   if (!db.botIntegrations) db.botIntegrations = [];
   if (!db.peerReviews) db.peerReviews = [];
   if (!db.capstoneProjects) db.capstoneProjects = [];

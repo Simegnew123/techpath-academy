@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import LoginForm from "@/components/LoginForm";
+import SSOLoginButtons from "@/components/SSOLoginButtons";
 
 export default function LoginPage() {
   return (
@@ -8,6 +9,9 @@ export default function LoginPage() {
       <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Welcome back <span aria-hidden="true">👋</span></h1>
       <p className="mt-1 text-slate-500 dark:text-slate-400">Log in to continue learning.</p>
       <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <Suspense fallback={<div className="text-center text-slate-400">Loading…</div>}>
+          <SSOLoginButtons />
+        </Suspense>
         <Suspense fallback={<div className="text-center text-slate-400">Loading…</div>}>
           <LoginForm />
         </Suspense>

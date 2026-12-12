@@ -155,6 +155,22 @@ export default async function AdminPage() {
         )}
         {user.role === "admin" && (
           <Link
+            href="/admin/sso"
+            className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+          >
+            🔐 SSO (OIDC)
+          </Link>
+        )}
+        {user.role === "admin" && (
+          <Link
+            href="/admin/api-keys"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100"
+          >
+            🗝️ API Keys
+          </Link>
+        )}
+        {user.role === "admin" && (
+          <Link
             href="/admin/organizations"
             className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-sm font-semibold text-teal-700 transition hover:bg-teal-100"
           >
