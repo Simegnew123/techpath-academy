@@ -12,10 +12,10 @@ const POSTURE = [
   {
     area: "Authentication & access",
     items: [
-      "Passwords hashed with bcrypt (cost factor 12)",
+      "Passwords hashed with bcrypt (cost factor 10)",
       "Optional TOTP multi-factor authentication (MFA) per account",
       "Role-based access control — student, instructor, teaching assistant, admin, auditor",
-      "Sessions expire automatically; single-use session tokens",
+      "Sessions expire automatically after 30 days",
       "OIDC single sign-on (Authorization Code + PKCE) with just-in-time provisioning",
       "SCIM 2.0 user provisioning and deprovisioning",
     ],
@@ -24,7 +24,7 @@ const POSTURE = [
     area: "Application security",
     items: [
       "API keys are SHA-256 hashed at rest, scoped, and revocable",
-      "All admin actions are audit-logged (who, what, when)",
+      "Critical admin actions — payment verification, role changes, data exports — are audit-logged (who, what, when)",
       "Payment integrations use provider-hosted flows — no card data touches our servers",
       "Certificates are SHA-256 signed and publicly verifiable by code",
       "Security question recovery uses hashed answers (bcrypt), never plaintext",

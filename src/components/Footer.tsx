@@ -59,6 +59,8 @@ export default function Footer() {
             <ul className="mt-3 space-y-2 text-sm text-slate-500 dark:text-slate-400">
               <li><Link href="/quote" className="hover:text-indigo-600 dark:hover:text-indigo-400">For Business</Link></li>
               <li><Link href="/trust" className="hover:text-indigo-600 dark:hover:text-indigo-400">Trust &amp; Security</Link></li>
+              <li><Link href="/case-studies" className="hover:text-indigo-600 dark:hover:text-indigo-400">Case Studies</Link></li>
+              <li><Link href="/organization" className="hover:text-indigo-600 dark:hover:text-indigo-400">My Organization</Link></li>
               <li><Link href="/verify" className="hover:text-indigo-600 dark:hover:text-indigo-400">Verify Certificate</Link></li>
               <li><Link href="/privacy" className="hover:text-indigo-600 dark:hover:text-indigo-400">Privacy Policy</Link></li>
               <li><Link href="/terms" className="hover:text-indigo-600 dark:hover:text-indigo-400">Terms of Service</Link></li>
