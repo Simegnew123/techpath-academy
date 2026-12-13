@@ -117,6 +117,7 @@ export default function Nav() {
           <Link href="/programs" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Programs</Link>
           <Link href="/sessions" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Live Sessions</Link>
           <Link href="/services" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
+          <Link href="/quote" className="whitespace-nowrap font-semibold hover:text-indigo-600 dark:hover:text-indigo-400">For Business</Link>
 
           {/* Resources dropdown */}
           <div ref={resourcesRef} className="relative">
@@ -303,6 +304,7 @@ export default function Nav() {
             <Link href="/programs" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Programs</Link>
             <Link href="/sessions" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">📅 Live Sessions</Link>
             <Link href="/services" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
+            <Link href="/quote" onClick={() => setMenuOpen(false)} className="py-2 font-semibold hover:text-indigo-600 dark:hover:text-indigo-400">💼 For Business</Link>
             <div className="my-2 border-t border-slate-100 dark:border-slate-700" />
             <p className="pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">Platform</p>
             <Link href="/onboarding" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🚀 Onboarding</Link>

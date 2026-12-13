@@ -2,7 +2,7 @@ import Link from "next/link";
 import CourseCard from "@/components/CourseCard";
 import TerminalDemo from "@/components/TerminalDemo";
 import CareerPathSelector from "@/components/CareerPathSelector";
-import HeroCTA from "@/components/HeroCTA";
+import AudienceHero from "@/components/AudienceHero";
 import PreFooterCTA from "@/components/PreFooterCTA";
 import { getCourses } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
@@ -40,73 +40,10 @@ export default function HomePage() {
   return (
     <div>
       {/* ===============================================
-          HERO — asymmetric split-screen
-          Left: headline + value prop + CTAs + specs
-          Right: interactive terminal demo
+          HERO — audience-switching value proposition
+          (Enterprise / University / Teams / Learners)
           =============================================== */}
-      <section className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800">
-        {/* Subtle background accent — no full-bleed gradient */}
-        <div className="absolute right-0 top-0 h-[500px] w-[500px] -translate-y-1/4 translate-x-1/4 rounded-full bg-indigo-50 dark:bg-indigo-950/30 blur-3xl" />
-
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-10 lg:grid-cols-2 lg:py-14">
-          {/* Left column */}
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-              Sandboxed IT & security labs — built for the real world
-            </span>
-
-            <h1 className="mt-6 text-4xl font-bold leading-[1.15] tracking-tight text-slate-900 dark:text-slate-100 sm:text-5xl">
-              Master network engineering,
-              <span className="text-indigo-600 dark:text-indigo-400"> Linux security</span> &amp;
-              <span className="text-indigo-600 dark:text-indigo-400"> cloud infrastructure</span> — by doing.
-            </h1>
-
-            <p className="mt-5 max-w-lg text-lg text-slate-600 dark:text-slate-400">
-              Skip passive, theory-only lectures. Practice in browser-based command-line labs,
-              troubleshoot live scenarios, and earn verifiable certificates.
-            </p>
-
-            <HeroCTA />
-
-            {/* Trust strip — qualitative promises; the specs grid below carries the numbers */}
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-              {["Browser-based labs — zero local setup", "Self-paced, project-first", "Verifiable certificates"].map((t) => (
-                <span key={t} className="inline-flex items-center gap-1.5">
-                  <svg className="h-3.5 w-3.5 text-emerald-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path fillRule="evenodd" d="M16.704 5.29a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.29-7.296a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                  {t}
-                </span>
-              ))}
-            </div>
-
-            {/* Specs — concrete, verifiable */}
-            <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {specs.map((s) => (
-                <div key={s.label}>
-                  <div className="font-mono text-2xl font-bold text-slate-900 dark:text-slate-100">{s.value}</div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">{s.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right column — interactive sandboxed terminal */}
-          <div id="virtual-lab" className="relative scroll-mt-24">
-            <div className="mb-3 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-              <svg className="h-4 w-4 text-indigo-500" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M2 4.5A2.5 2.5 0 014.5 2h11A2.5 2.5 0 0118 4.5v11a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 012 15.5v-11z M5 6.25a.75.75 0 01.75-.75h8.5a.75.75 0 010 1.5h-8.5A.75.75 0 015 6.25z" />
-              </svg>
-              <span className="font-medium">Live sandboxed terminal — no setup, no sign-up</span>
-            </div>
-            <TerminalDemo />
-            <p className="mt-3 text-center text-xs text-slate-400 dark:text-slate-500">
-              Simulated sandbox — no real hosts are scanned. Start with <code className="rounded bg-slate-100 px-1 py-0.5 font-mono text-indigo-600 dark:bg-slate-800 dark:text-indigo-400">help</code> or tap a chip below.
-            </p>
-          </div>
-        </div>
-      </section>
+      <AudienceHero specs={specs} terminal={<TerminalDemo />} />
 
       {/* ===============================================
           CAREER PATH SELECTOR — interactive
