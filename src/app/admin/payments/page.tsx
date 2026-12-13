@@ -229,7 +229,7 @@ export default async function AdminPaymentsPage() {
         </p>
       ) : (
         <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[900px] text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Student</th>
@@ -256,7 +256,7 @@ export default async function AdminPaymentsPage() {
                       <div className="text-xs text-slate-500">{u?.email}</div>
                     </td>
                     <td className="px-4 py-3 text-slate-700">{c?.title || "Unknown course"}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">{formatPrice(p.amount)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">{formatPrice(p.amount)}</td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
                         {p.method === "telebirr" ? "Telebirr" : "CBE"}
@@ -269,7 +269,7 @@ export default async function AdminPaymentsPage() {
                         <span className="text-xs italic text-slate-400">Not submitted yet</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500">{systemRef}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-500">{systemRef}</td>
                     <td className="px-4 py-3 text-xs text-slate-500">
                       {new Date(p.createdAt).toLocaleString()}
                     </td>
@@ -307,7 +307,7 @@ export default async function AdminPaymentsPage() {
         </p>
       ) : (
         <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Student</th>
@@ -329,13 +329,13 @@ export default async function AdminPaymentsPage() {
                       <div className="text-xs text-slate-500">{u?.email}</div>
                     </td>
                     <td className="px-4 py-3 text-slate-700">{c?.title || "Unknown course"}</td>
-                    <td className="px-4 py-3 font-semibold text-green-700">{formatPrice(p.amount)}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-semibold text-green-700">{formatPrice(p.amount)}</td>
                     <td className="px-4 py-3">
                       <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
                         {p.method}
                       </span>
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-500">{p.ref}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-500">{p.ref}</td>
                     <td className="px-4 py-3 text-xs text-slate-500">
                       {new Date(p.createdAt).toLocaleString()}
                     </td>
