@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPortfolioBySlug, getPortfolioCertificates, getPortfolioCompletedCourses, getCategoryById } from "@/lib/store";
+import { getVerifiedExpertProfile } from "@/lib/experts";
 
 export const revalidate = 0;
 
@@ -14,6 +15,7 @@ export default async function PublicPortfolioPage({
 
   if (!portfolio) notFound();
 
+  const expert = getVerifiedExpertProfile(portfolio.userId);
   const certificates = getPortfolioCertificates(portfolio.userId);
   const completedCourses = getPortfolioCompletedCourses(portfolio.userId);
   const allSkills = Array.from(new Set(certificates.flatMap((c) => c.skills)));
@@ -31,6 +33,11 @@ export default async function PublicPortfolioPage({
           <h1 className="mt-3 text-3xl font-bold">{portfolio.headline || "Learner Profile"}</h1>
           {portfolio.location && (
             <p className="mt-1 text-white/80">📍 {portfolio.location}</p>
+          )}
+          {expert && (
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-semibold backdrop-blur">
+              🛡️ Verified Expert — {expert.title}
+            </div>
           )}
         </div>
       </div>

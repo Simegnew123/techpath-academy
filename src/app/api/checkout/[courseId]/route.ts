@@ -3,6 +3,7 @@ import { getCourseById, enroll, formatPrice } from "@/lib/courses";
 import { getCurrentUser } from "@/lib/auth";
 import { readDB, mutate, uid, nowISO, createNotification, notifyAdmins } from "@/lib/store";
 import { sendPaymentReceiptEmail, sendAdminNotificationEmail } from "@/lib/email";
+import { settlePaymentForInstructor } from "@/lib/revenue";
 
 // Methods that go through Flutterwave in live mode
 const FLUTTERWAVE_METHODS = ["card", "mpesa"];
@@ -37,9 +38,10 @@ export async function POST(
   // All methods auto-complete instantly for testing
   if (demoMode) {
     const ref = `demo_${uid()}`;
+    const paymentId = uid();
     mutate((db) => {
       db.payments.push({
-        id: uid(),
+        id: paymentId,
         userId: user.id,
         courseId,
         amount: course.price,
@@ -50,6 +52,7 @@ export async function POST(
       });
     });
     enroll(user.id, courseId, ref);
+    settlePaymentForInstructor(paymentId); // accrue instructor share (idempotent)
 
     // Notifications
     createNotification({

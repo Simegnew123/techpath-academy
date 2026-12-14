@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCourseById, enroll, formatPrice } from "@/lib/courses";
 import { readDB, mutate, createNotification, notifyAdmins } from "@/lib/store";
 import { sendPaymentReceiptEmail } from "@/lib/email";
+import { settlePaymentForInstructor } from "@/lib/revenue";
 import {
   verifyFlutterwavePayment,
   capturePayPalPayment,
@@ -85,6 +86,7 @@ export async function GET(req: NextRequest) {
         if (p) p.status = "paid";
       });
       enroll(payment.userId, payment.courseId, txRef);
+      settlePaymentForInstructor(payment.id); // accrue instructor share (idempotent)
       const methodName = payment.method === "mpesa" ? "M-Pesa" : "Card";
       sendPaymentNotifications(payment.userId, course, methodName, txRef);
       return NextResponse.redirect(

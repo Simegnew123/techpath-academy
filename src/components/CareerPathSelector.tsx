@@ -14,6 +14,7 @@ type Path = {
   tools: string[];
   roadmap: { phase: string; modules: string[] }[];
   courseSlug: string;
+  roadmapId: string;
 };
 
 const PATHS: Path[] = [
@@ -32,6 +33,7 @@ const PATHS: Path[] = [
       { phase: "Phase 3 — Advanced", modules: ["Network Security & VPNs", "Wireless Networking", "Troubleshooting Methodology"] },
     ],
     courseSlug: "networking-fundamentals",
+    roadmapId: "networking",
   },
   {
     id: "soc-analyst",
@@ -48,6 +50,7 @@ const PATHS: Path[] = [
       { phase: "Phase 3 — Response", modules: ["Incident Response Playbooks", "Digital Forensics Basics", "Threat Hunting Techniques"] },
     ],
     courseSlug: "cyber-security-essentials",
+    roadmapId: "cyber-security",
   },
   {
     id: "pentester",
@@ -64,6 +67,7 @@ const PATHS: Path[] = [
       { phase: "Phase 3 — Professional Practice", modules: ["Post-Exploitation & Persistence", "Writing Penetration Test Reports", "CTF Practice & Skill Building"] },
     ],
     courseSlug: "ethical-hacking-basics",
+    roadmapId: "ethical-hacking",
   },
   {
     id: "db-admin",
@@ -80,6 +84,7 @@ const PATHS: Path[] = [
       { phase: "Phase 3 — Advanced Ops", modules: ["Performance Tuning & Query Optimization", "Replication & High Availability", "Database Security Best Practices"] },
     ],
     courseSlug: "database-administration",
+    roadmapId: "database-administration",
   },
   {
     id: "it-support",
@@ -96,6 +101,7 @@ const PATHS: Path[] = [
       { phase: "Phase 3 — Professional Skills", modules: ["Security Awareness for Support", "Cloud Services Basics (M365/AWS)", "Career Prep & Certifications"] },
     ],
     courseSlug: "it-support-fundamentals",
+    roadmapId: "it-support",
   },
   {
     id: "ai-engineer",
@@ -112,6 +118,7 @@ const PATHS: Path[] = [
       { phase: "Phase 3 — Deep Learning & Deployment", modules: ["Neural Networks & Deep Learning", "NLP & Large Language Models", "Deploying ML Models to Production"] },
     ],
     courseSlug: "ai-engineering-path",
+    roadmapId: "artificial-intelligence",
   },
 ];
 
@@ -187,6 +194,12 @@ export default function CareerPathSelector() {
             className="mt-6 inline-block rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
           >
             Browse {path.title} Courses →
+          </Link>
+          <Link
+            href={`/career-roadmap?path=${path.roadmapId}`}
+            className="mt-3 flex items-center gap-1.5 text-sm font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400"
+          >
+            🧭 Track my progress on this path →
           </Link>
         </div>
 

@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getCourseById, enroll, formatPrice } from "@/lib/courses";
 import { readDB, mutate, createNotification, notifyAdmins, uid, nowISO } from "@/lib/store";
 import { sendPaymentReceiptEmail } from "@/lib/email";
+import { settlePaymentForInstructor } from "@/lib/revenue";
 
 /**
  * POST /api/payments/admin-verify
@@ -63,6 +64,9 @@ export async function POST(req: NextRequest) {
 
     // Enroll the student
     enroll(payment.userId, payment.courseId, payment.ref);
+
+    // Accrue instructor revenue share (idempotent)
+    settlePaymentForInstructor(paymentId);
 
     // Notify the student
     const methodName = payment.method === "telebirr" ? "Telebirr" : payment.method === "cbe" ? "CBE" : payment.method;

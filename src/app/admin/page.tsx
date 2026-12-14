@@ -177,6 +177,14 @@ export default async function AdminPage() {
             🏢 Enterprise Tenants
           </Link>
         )}
+        {user.role === "admin" && (
+          <Link
+            href="/admin/compliance"
+            className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            📋 Compliance Pack
+          </Link>
+        )}
         {(user.role === "admin" || user.role === "instructor") && (
           <Link
             href="/admin/findings"

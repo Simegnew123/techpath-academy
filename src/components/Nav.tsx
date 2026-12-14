@@ -86,6 +86,7 @@ export default function Nav() {
 
   const profileLinks = [
     { href: "/dashboard", label: "My Learning", icon: "📊" },
+    { href: "/career-roadmap", label: "Career Roadmap", icon: "🧭" },
     { href: "/organization", label: "My Organization", icon: "🏢" },
     { href: "/teams", label: "Teams", icon: "👥" },
     { href: "/settings", label: "Settings", icon: "⚙️" },
