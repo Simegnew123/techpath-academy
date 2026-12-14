@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 
 type Finding = {
   id: string; orgId: string; assessmentName: string; title: string; severity: string;
@@ -49,6 +50,7 @@ export default function FindingsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
+      <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
       <h1 className="text-2xl font-bold">Security Advisory &amp; Remediation</h1>
       <p className="mt-1 text-sm text-slate-500">Vulnerability assessment findings, audit gaps &amp; a live posture score.</p>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 
 type Posture = { score: number; open: number; total: number; bySeverity: Record<string, number> };
 type Org = {
@@ -57,6 +58,7 @@ export default function OrganizationsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">Tenant Management</h1>

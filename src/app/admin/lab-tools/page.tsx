@@ -4,6 +4,7 @@
 // Create, edit, toggle active, delete lab tools per course.
 import { useState, useEffect } from "react";
 import type { LabToolCategory, LabToolType } from "@/lib/labTools";
+import Link from "next/link";
 
 interface AdminTool {
   id: string;
@@ -153,6 +154,7 @@ export default function AdminLabToolsPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
+      <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">🧪 Lab Tools Management</h1>

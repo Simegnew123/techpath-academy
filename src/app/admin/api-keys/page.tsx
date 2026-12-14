@@ -2,6 +2,7 @@
 
 // /admin/api-keys — Create, list, and revoke API keys for server-to-server integration.
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type APIKeyRecord = {
   id: string;
@@ -68,6 +69,7 @@ export default function AdminAPIKeysPage() {
   return (
     <div className="min-h-screen bg-slate-50 pt-20 pb-16">
       <div className="mx-auto max-w-4xl px-4">
+        <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
         <h1 className="text-2xl font-bold text-slate-900">API Keys</h1>
         <p className="mt-1 text-sm text-slate-500">
           Bearer tokens for server-to-server integrations (HRIS sync, BI tools, custom apps).

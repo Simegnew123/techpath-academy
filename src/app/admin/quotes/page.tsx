@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { listQuoteRequests, type QuoteStatus } from "@/lib/quotes";
 import QuoteStatusActions from "@/components/QuoteStatusActions";
+import Link from "next/link";
 
 export const metadata = { title: "Quote Requests — TechPath Admin" };
 
@@ -34,6 +35,7 @@ export default async function AdminQuotesPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">💬 Quote &amp; Demo Requests</h1>

@@ -2,6 +2,7 @@
 
 // /admin/sso — Configure enterprise SSO (OIDC) providers: Azure AD, Google, Okta, generic.
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type Provider = {
   id: string;
@@ -105,6 +106,7 @@ export default function AdminSSOPage() {
   return (
     <div className="min-h-screen bg-slate-50 pt-20 pb-16">
       <div className="mx-auto max-w-4xl px-4">
+        <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
         <h1 className="text-2xl font-bold text-slate-900">Enterprise SSO (OIDC)</h1>
         <p className="mt-1 text-sm text-slate-500">
           Let staff sign in with their corporate identity (Azure AD, Google Workspace, Okta, or any OIDC provider).

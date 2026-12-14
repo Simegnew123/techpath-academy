@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getCourses } from "@/lib/courses";
 import { listLtiPlatforms } from "@/lib/ltiTool";
 import LtiPlatformManager from "@/components/LtiPlatformManager";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "LTI 1.3 / LMS Integration — TechPath Admin",
@@ -26,6 +27,7 @@ export default async function AdminLtiPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
       <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
         🔗 LTI 1.3 / LMS Integration
       </h1>

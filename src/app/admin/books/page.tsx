@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 type Book = {
   id: string;
@@ -142,6 +143,7 @@ export default function AdminBooksPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12">
+      <Link href="/admin" className="mb-4 inline-block text-sm text-indigo-600 hover:underline">← Admin Dashboard</Link>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900">📚 Manage Books</h1>
         {!showForm && (
