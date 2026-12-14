@@ -179,11 +179,10 @@ export default function Nav() {
           </div>
         </nav>
 
-        {/* Desktop right cluster: search + auth */}
-        <div className="hidden items-center gap-3 md:flex">
-          <div className="hidden xl:block">
-            <SearchBar />
-          </div>
+        {/* Desktop right cluster: expandable search + auth */}
+        <div className="hidden items-center gap-2.5 md:flex">
+          {/* Expandable search icon — saves header space at medium/laptop widths */}
+          <SearchBar variant="expandable" />
           <ThemeToggle />
           <CurrencySelector />
           {user ? (

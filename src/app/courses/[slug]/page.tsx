@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getCourseBySlug,
+  getCourseById,
   formatPrice,
   hasAccess,
   getLessons,
@@ -97,6 +98,15 @@ function formatDuration(minutes: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`;
 }
 
+// Lesson-type icon for the syllabus list
+function lessonIcon(type: string): string {
+  if (type === "video") return "▶️";
+  if (type === "quiz") return "❓";
+  if (type === "lab") return "🧪";
+  if (type === "ctf") return "🚩";
+  return "📄";
+}
+
 export default async function CoursePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const course = getCourseBySlug(slug);
@@ -117,6 +127,108 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
 
   // Related courses (same category, excluding current)
   const relatedCourses = getRelatedCourses(course.id, course.categoryId, 3).map(buildCourseCardData);
+
+  // ── Derived About-section data (unique content — the hero carries the summary) ──
+  const prereqCourses = (course.prerequisiteCourseIds || [])
+    .map((id) => getCourseById(id))
+    .filter((c): c is NonNullable<typeof c> => !!c && c.id !== course.id);
+  const labCount = allLessons.filter((l) => l.type === "lab" || l.type === "ctf").length;
+  const quizCount = allLessons.filter((l) => l.type === "quiz").length;
+  const hasFinalExam = !!getFinalExamForCourse(course.id);
+  const previewLessons = allLessons.filter((l) => l.preview);
+
+  const catName = category?.name || "IT";
+
+  const whoFor =
+    course.level === "Beginner"
+      ? [
+          `Complete newcomers to ${catName} — no prior experience assumed`,
+          "Self-taught learners who want a structured path instead of random tutorials",
+          "Students and career-switchers building job-ready skills",
+        ]
+      : course.level === "Intermediate"
+        ? [
+            `Learners with basic IT fundamentals who want practical ${catName} skills`,
+            "Tech professionals adding a hands-on specialty to their toolkit",
+            "Graduates of a beginner course ready for the next step",
+          ]
+        : [
+            `Practitioners with solid grounding in ${catName}`,
+            "Professionals preparing for senior or specialized roles",
+            "Anyone who wants depth over breadth — real scenarios, real tools",
+          ];
+
+  const prereqText =
+    prereqCourses.length > 0
+      ? null
+      : course.level === "Beginner"
+        ? "None — we start from zero. Just bring a computer and a willingness to practice."
+        : course.level === "Intermediate"
+          ? "Comfortable with computer basics. Command-line familiarity helps, but isn't required — we cover what you need as we go."
+          : `Solid fundamentals in ${catName} and prior hands-on practice are expected.`;
+
+  const formatItems = [
+    `${formatDuration(totalDuration)} of guided content across ${modules.length} ${
+      modules.length === 1 ? "module" : "modules"
+    }`,
+    "Self-paced — start anytime, learn on any modern browser, keep lifetime access",
+    ...(labCount > 0
+      ? [`${labCount} hands-on ${labCount === 1 ? "lab" : "labs"} — you run the tools yourself, not just watch`]
+      : []),
+    ...(hasFinalExam ? ["Final exam with auto-grading — pass to unlock your certificate"] : []),
+  ];
+
+  const outcomeItems = [
+    ...(hasFinalExam
+      ? ["A verifiable certificate with a unique code and QR link employers can check"]
+      : ["A completion certificate you can add to your CV and LinkedIn profile"]),
+    ...(relatedCourses[0]
+      ? [`A clear next step — continue with ${relatedCourses[0].title} when you finish`]
+      : []),
+    "Practical skills you can apply immediately in labs, projects, and job interviews",
+  ];
+
+  // FAQ — every answer is backed by the Terms of Service and checkout flow
+  const faqItems: { q: string; a: string }[] = [
+    {
+      q: "How long do I have access?",
+      a: "Forever. One payment gives you lifetime access to this course, including future updates — no subscription, no expiry.",
+    },
+    ...(hasFinalExam
+      ? [
+          {
+            q: "Do I get a certificate?",
+            a: "Yes. Complete the lessons and pass the final exam to earn a certificate with a unique verification code and QR link that employers can check.",
+          },
+        ]
+      : []),
+    ...(prereqCourses.length > 0
+      ? [
+          {
+            q: "Do I need to take another course first?",
+            a: `We recommend completing ${prereqCourses.map((p) => p.title).join(" and ")} before this one — it covers the fundamentals this course builds on.`,
+          },
+        ]
+      : []),
+    {
+      q: "What payment methods do you accept?",
+      a: "Telebirr and CBE bank transfer for Ethiopia, M-Pesa for Kenya, plus Card (Visa/Mastercard) and PayPal for international learners — all at secure checkout.",
+    },
+    {
+      q: "What's the refund policy?",
+      a: "If you've completed less than 25% of the course, you can request a full refund within 7 days of purchase — just email ademezerihun2013@gmail.com and we'll sort it out.",
+    },
+    ...(previewLessons.length > 0
+      ? [
+          {
+            q: "Can I try it before I buy?",
+            a: `Yes — ${previewLessons.length} ${
+              previewLessons.length === 1 ? "lesson is" : "lessons are"
+            } free to preview. Look for "Preview" in the course content below and click to watch, no payment needed.`,
+          },
+        ]
+      : []),
+  ];
 
   return (
     <div className="bg-slate-50">
@@ -174,6 +286,26 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                   <p className="mt-1 text-sm text-emerald-600">100% Free — no payment needed</p>
                 ) : (
                   <p className="mt-1 text-sm text-slate-500">One-time payment · Lifetime access</p>
+                )}
+
+                {/* Accepted payment methods — clear local + international options */}
+                {course.price > 0 && (
+                  <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2.5 dark:bg-slate-800">
+                    <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                      Secure checkout accepts
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                      <span>📲 Telebirr</span>
+                      <span className="text-slate-300 dark:text-slate-600">·</span>
+                      <span>🏦 CBE</span>
+                      <span className="text-slate-300 dark:text-slate-600">·</span>
+                      <span>📱 M-Pesa</span>
+                      <span className="text-slate-300 dark:text-slate-600">·</span>
+                      <span>💳 Card</span>
+                      <span className="text-slate-300 dark:text-slate-600">·</span>
+                      <span>🅿️ PayPal</span>
+                    </div>
+                  </div>
                 )}
 
                 {/* Prerequisites check */}
@@ -281,20 +413,94 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
       {/* Main content */}
       <div className="mx-auto max-w-6xl px-4 py-10">
         <div className="grid gap-8 lg:grid-cols-3">
-          {/* Left: modules + reviews */}
+          {/* Left: about + modules + reviews */}
           <div className="lg:col-span-2">
-            {/* About */}
+            {/* About — deeper dive (the hero above carries the one-line summary) */}
             <h2 className="text-xl font-bold text-slate-900">About this course</h2>
-            <p className="mt-3 text-slate-600 leading-relaxed">{course.description}</p>
+            <p className="mt-3 text-slate-600 leading-relaxed">
+              This {course.level.toLowerCase()}-level {catName} track runs across {modules.length}{" "}
+              {modules.length === 1 ? "module" : "modules"} and {allLessons.length} lessons —{" "}
+              {formatDuration(totalDuration)} of guided content{labCount > 0 ? `, including ${labCount} hands-on ${labCount === 1 ? "lab" : "labs"}` : ""}
+              {quizCount > 0 ? ` and ${quizCount} ${quizCount === 1 ? "quiz" : "quizzes"}` : ""}.
+              {course.language ? ` Taught in ${course.language}.` : ""} Here&apos;s who it&apos;s for,
+              what you need, and where it takes you:
+            </p>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {/* Who it's for */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <h3 className="text-sm font-semibold text-slate-900">👥 Who this course is for</h3>
+                <ul className="mt-2.5 space-y-1.5 text-sm text-slate-600">
+                  {whoFor.map((w) => (
+                    <li key={w} className="flex items-start gap-2">
+                      <span className="mt-0.5 text-indigo-500">•</span>
+                      <span>{w}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Prerequisites */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <h3 className="text-sm font-semibold text-slate-900">📋 Prerequisites</h3>
+                {prereqText ? (
+                  <p className="mt-2.5 text-sm text-slate-600">{prereqText}</p>
+                ) : (
+                  <ul className="mt-2.5 space-y-1.5 text-sm text-slate-600">
+                    {prereqCourses.map((p) => (
+                      <li key={p.id} className="flex items-start gap-2">
+                        <span className="mt-0.5 text-amber-500">▲</span>
+                        <Link href={`/courses/${p.slug}`} className="text-indigo-600 hover:underline dark:text-indigo-400">
+                          {p.title}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {/* Format & requirements */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <h3 className="text-sm font-semibold text-slate-900">🖥 Format & requirements</h3>
+                <ul className="mt-2.5 space-y-1.5 text-sm text-slate-600">
+                  {formatItems.map((f) => (
+                    <li key={f} className="flex items-start gap-2">
+                      <span className="mt-0.5 text-emerald-500">✓</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* After this course */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <h3 className="text-sm font-semibold text-slate-900">🎯 After this course</h3>
+                <ul className="mt-2.5 space-y-1.5 text-sm text-slate-600">
+                  {outcomeItems.map((o) => (
+                    <li key={o} className="flex items-start gap-2">
+                      <span className="mt-0.5 text-violet-500">→</span>
+                      <span>{o}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
 
             {/* What you'll learn */}
             <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/50 p-5">
-              <h3 className="font-bold text-slate-900">🎯 What you'll learn</h3>
+              <h3 className="font-bold text-slate-900">🎯 What you&apos;ll learn</h3>
               <ul className="mt-3 space-y-1.5 text-sm text-slate-700">
                 {allLessons.slice(0, 6).map((l) => (
                   <li key={l.id} className="flex items-start gap-2">
                     <span className="text-emerald-500">✓</span>
-                    <span>{l.title}</span>
+                    <span>
+                      {l.title}
+                      {(l.type === "lab" || l.type === "ctf") && (
+                        <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                          HANDS-ON
+                        </span>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -332,12 +538,15 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                             className="flex items-center justify-between px-5 py-3"
                           >
                             <div className="flex items-center gap-3">
-                              <span className="text-slate-400">
-                                {lesson.type === "video" ? "▶️" : lesson.type === "quiz" ? "❓" : "📄"}
-                              </span>
+                              <span className="text-slate-400">{lessonIcon(lesson.type)}</span>
                               <div>
                                 <div className="text-sm font-medium text-slate-700">
                                   {mi + 1}.{li + 1} {lesson.title}
+                                  {(lesson.type === "lab" || lesson.type === "ctf") && (
+                                    <span className="ml-1.5 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
+                                      {lesson.type === "ctf" ? "CTF" : "LAB"}
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-xs text-slate-400">
                                   {lesson.duration}m{lesson.preview && !access ? " · Preview" : ""}
@@ -368,6 +577,23 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                   </p>
                 </div>
               )}
+            </div>
+
+            {/* FAQ — answers backed by Terms of Service & checkout */}
+            <h2 className="mt-10 text-xl font-bold text-slate-900">Frequently asked questions</h2>
+            <div className="mt-4 space-y-2">
+              {faqItems.map((f) => (
+                <details
+                  key={f.q}
+                  className="group rounded-xl border border-slate-200 bg-white transition open:border-indigo-200 open:bg-indigo-50/30 dark:border-slate-700 dark:bg-slate-800 dark:open:border-indigo-800 dark:open:bg-indigo-950/20"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 text-sm font-semibold text-slate-800 marker:hidden dark:text-slate-200 [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <span className="shrink-0 text-slate-400 transition-transform group-open:rotate-180">▾</span>
+                  </summary>
+                  <p className="px-5 pb-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{f.a}</p>
+                </details>
+              ))}
             </div>
 
             {/* Reviews */}
