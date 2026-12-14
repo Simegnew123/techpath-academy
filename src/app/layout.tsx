@@ -4,6 +4,7 @@ import Script from "next/script";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { CurrencyProvider } from "@/components/CurrencyProvider";
 import CommandPalette from "@/components/CommandPalette";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import PWAInstall from "@/components/PWAInstall";
@@ -97,12 +98,14 @@ export default function RootLayout({
           Skip to main content
         </a>
         <ThemeProvider>
-          <Nav />
-          <main id="main-content" className="flex-1">{children}</main>
-          <Footer />
-          <CommandPalette />
-          <GoogleAnalytics />
-          <PWAInstall />
+          <CurrencyProvider>
+            <Nav />
+            <main id="main-content" className="flex-1">{children}</main>
+            <Footer />
+            <CommandPalette />
+            <GoogleAnalytics />
+            <PWAInstall />
+          </CurrencyProvider>
         </ThemeProvider>
       </body>
     </html>

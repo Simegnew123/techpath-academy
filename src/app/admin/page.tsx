@@ -193,6 +193,14 @@ export default async function AdminPage() {
             🧪 Lab Tools
           </Link>
         )}
+        {user.role === "admin" && (
+          <Link
+            href="/admin/lti"
+            className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm font-semibold text-sky-700 transition hover:bg-sky-100"
+          >
+            🔗 LTI / LMS Integration
+          </Link>
+        )}
       </div>
 
       {/* Recertification check (admin only) */}

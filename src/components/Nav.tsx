@@ -5,6 +5,7 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import NotificationBell from "./NotificationBell";
 import SearchBar from "./SearchBar";
 import ThemeToggle from "./ThemeToggle";
+import CurrencySelector from "./CurrencySelector";
 import Logo from "./Logo";
 
 type Me = {
@@ -183,6 +184,7 @@ export default function Nav() {
             <SearchBar />
           </div>
           <ThemeToggle />
+          <CurrencySelector />
           {user ? (
             <>
               <NotificationBell loggedIn={!!user} />
