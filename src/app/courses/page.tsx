@@ -25,7 +25,7 @@ export default async function CoursesPage({
   searchParams: Promise<{ category?: string }>;
 }) {
   const { category } = await searchParams;
-  const all = getCourses().filter((c) => c.published);
+  const all = getCourses().filter((c) => c.published && !c.archivedAt);
   const allCardData = all.map(buildCourseCardData);
 
   // category param can be a category slug or category name

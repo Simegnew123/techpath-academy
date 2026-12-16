@@ -322,6 +322,13 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
                   >
                     {progress > 0 ? `Continue Learning (${progress}%)` : "Start Course →"}
                   </Link>
+                ) : course.archivedAt ? (
+                  <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-sm text-slate-600">
+                    <span className="block font-medium text-slate-700">📦 Course archived</span>
+                    <span className="mt-1 block text-xs text-slate-500">
+                      This course is no longer open for new enrollment.
+                    </span>
+                  </div>
                 ) : course.price === 0 ? (
                   <Link
                     href={user ? (firstLesson ? `/courses/${course.slug}/chapters/${firstLesson.id}` : "#") : "/register"}
@@ -392,6 +399,10 @@ export default async function CoursePage({ params }: { params: Promise<{ slug: s
             >
               {progress > 0 ? `Continue (${progress}%)` : "Start →"}
             </Link>
+          ) : course.archivedAt ? (
+            <span className="rounded-xl bg-slate-100 px-5 py-2.5 text-sm font-medium text-slate-500">
+              📦 Archived
+            </span>
           ) : course.price === 0 ? (
             <Link
               href={user ? (firstLesson ? `/courses/${course.slug}/chapters/${firstLesson.id}` : "#") : "/register"}

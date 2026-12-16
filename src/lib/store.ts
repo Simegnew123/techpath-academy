@@ -92,6 +92,7 @@ export type Course = {
   language: string;         // e.g. "English"
   createdAt: string;
   prerequisiteCourseIds: string[]; // courses that must be completed before enrolling
+  archivedAt?: string | null;     // ISO timestamp — course is archived (hidden from catalog, enrollments keep access)
 };
 
 export type Module = {
@@ -2095,7 +2096,7 @@ export function searchCourses(query: string, filters?: { category?: string; leve
   const db = readDB();
   const q = query.toLowerCase().trim();
   return db.courses.filter((c) => {
-    if (!c.published) return false;
+    if (!c.published || c.archivedAt) return false;
     if (filters?.category && c.categoryId !== filters.category) return false;
     if (filters?.level && c.level !== filters.level) return false;
     if (filters?.freeOnly && c.price > 0) return false;

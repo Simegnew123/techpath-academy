@@ -18,6 +18,9 @@ export default async function CheckoutPage({
   const course = getCourseById(courseId);
   if (!course) notFound();
 
+  // Archived course — no new purchases, redirect to course page (shows archived banner)
+  if (course.archivedAt) redirect(`/courses/${course.slug}`);
+
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function CaseStudiesPage() {
   // ── Real, computed platform metrics — never inflated ──
-  const courses = getCourses().filter((c) => c.published);
+  const courses = getCourses().filter((c) => c.published && !c.archivedAt);
   const db = readDB();
   const totalLessons = courses.reduce((sum, c) => sum + getLessonsForCourse(c.id).length, 0);
   const freeCourses = courses.filter((c) => c.price === 0).length;

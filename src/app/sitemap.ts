@@ -34,7 +34,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // ── Dynamic course pages ──
   let coursePages: MetadataRoute.Sitemap = [];
   try {
-    const courses = getCourses().filter((c) => c.published);
+    const courses = getCourses().filter((c) => c.published && !c.archivedAt);
     coursePages = courses.map((c) => ({
       url: `${BASE_URL}/courses/${c.slug}`,
       lastModified: new Date(c.createdAt),

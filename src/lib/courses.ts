@@ -107,6 +107,26 @@ export function deleteCourse(id: string): void {
   });
 }
 
+// Archive: hides the course from the public catalog but preserves all data.
+// Enrolled students keep full access (they paid). New enrollments are blocked.
+export function archiveCourse(id: string): Course | undefined {
+  const db = readDB();
+  const course = db.courses.find((c) => c.id === id);
+  if (!course) return undefined;
+  course.archivedAt = nowISO();
+  writeDB(db);
+  return course;
+}
+
+export function unarchiveCourse(id: string): Course | undefined {
+  const db = readDB();
+  const course = db.courses.find((c) => c.id === id);
+  if (!course) return undefined;
+  course.archivedAt = null;
+  writeDB(db);
+  return course;
+}
+
 // ---------------- Modules ----------------
 
 export function createModule(courseId: string, title: string, order?: number): Module {
@@ -257,6 +277,12 @@ export function deleteLesson(id: string): void {
 // ---------------- Enrollment / Progress ----------------
 
 export function hasAccess(userId: string, course: Course): boolean {
+  // Archived course: only enrolled students keep access
+  if (course.archivedAt) {
+    return readDB().enrollments.some(
+      (e) => e.userId === userId && e.courseId === course.id
+    );
+  }
   if (course.price === 0) return true;
   return readDB().enrollments.some(
     (e) => e.userId === userId && e.courseId === course.id
@@ -424,6 +450,7 @@ export function getRelatedCourses(
       (c) =>
         c.id !== courseId &&
         c.published &&
+        !c.archivedAt &&
         c.categoryId === categoryId
     )
     .slice(0, limit);

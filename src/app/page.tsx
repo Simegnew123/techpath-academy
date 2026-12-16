@@ -13,7 +13,7 @@ export const revalidate = 60;
 
 export default function HomePage() {
   const courses = getCourses();
-  const published = courses.filter((c) => c.published);
+  const published = courses.filter((c) => c.published && !c.archivedAt);
   const allCardData = published.map(buildCourseCardData);
 
   const free = allCardData.filter((c) => c.price === 0).slice(0, 3);

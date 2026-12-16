@@ -12,6 +12,7 @@ import {
 } from "@/lib/store";
 import RecertCheckButton from "@/components/RecertCheckButton";
 import SeedDemoButton from "@/components/SeedDemoButton";
+import ArchiveToggle from "@/components/ArchiveToggle";
 
 export const revalidate = 0;
 
@@ -326,7 +327,11 @@ export default async function AdminPage() {
                       )}
                     </td>
                     <td className="px-5 py-3">
-                      {c.published ? (
+                      {c.archivedAt ? (
+                        <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                          📦 Archived
+                        </span>
+                      ) : c.published ? (
                         <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
                           Published
                         </span>
@@ -337,12 +342,15 @@ export default async function AdminPage() {
                       )}
                     </td>
                     <td className="px-5 py-3 text-right">
-                      <Link
-                        href={`/admin/edit/${c.id}`}
-                        className="text-sm font-medium text-indigo-600 hover:underline"
-                      >
-                        Edit →
-                      </Link>
+                      <div className="flex items-center justify-end gap-3">
+                        <ArchiveToggle courseId={c.id} archived={!!c.archivedAt} />
+                        <Link
+                          href={`/admin/edit/${c.id}`}
+                          className="text-sm font-medium text-indigo-600 hover:underline"
+                        >
+                          Edit →
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 );

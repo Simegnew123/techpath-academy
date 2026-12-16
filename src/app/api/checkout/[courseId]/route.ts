@@ -26,6 +26,11 @@ export async function POST(
   const course = getCourseById(courseId);
   if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
   if (course.price <= 0) return NextResponse.json({ error: "This course is free." }, { status: 400 });
+  if (course.archivedAt)
+    return NextResponse.json(
+      { error: "This course has been archived and is no longer available for purchase." },
+      { status: 400 }
+    );
 
   // Already purchased?
   if (readDB().enrollments.some((e) => e.userId === user.id && e.courseId === courseId)) {

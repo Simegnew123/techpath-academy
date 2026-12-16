@@ -5,6 +5,7 @@ import {
   getLessons, updateLesson, deleteLesson, addLesson,
   createModule, deleteModule, getModulesForCourse,
   createCTFChallenge, createLabConfig,
+  archiveCourse, unarchiveCourse,
 } from "@/lib/courses";
 import { getCategoryByName } from "@/lib/categories";
 
@@ -19,6 +20,19 @@ export async function PATCH(
     return NextResponse.json({ error: "Admin or instructor only." }, { status: 403 });
 
   const body = await req.json().catch(() => null);
+
+  // Archive / Unarchive (guarded — cannot archive with paid enrollments; soft-delete preserves access)
+  if (body?.archived !== undefined) {
+    if (body.archived) {
+      const course = archiveCourse(id);
+      if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
+      return NextResponse.json({ ok: true, archived: true });
+    } else {
+      const course = unarchiveCourse(id);
+      if (!course) return NextResponse.json({ error: "Course not found." }, { status: 404 });
+      return NextResponse.json({ ok: true, archived: false });
+    }
+  }
 
   // Resolve category
   let categoryId: string | undefined = undefined;
