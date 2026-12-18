@@ -21,6 +21,16 @@ export async function generateMetadata({
   };
 }
 
+function formatSessionDate(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export default async function InstructorProfilePage({
   params,
 }: {
@@ -40,7 +50,6 @@ export default async function InstructorProfilePage({
           <p className="text-xs uppercase tracking-widest text-white/70">Instructor Profile</p>
 
           <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-start">
-            {/* Avatar / initial */}
             {data.avatar ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -66,7 +75,6 @@ export default async function InstructorProfilePage({
               <p className="mt-1 text-lg text-white/90">{profile.headline}</p>
               {data.title && <p className="text-sm text-white/70">{data.title}</p>}
 
-              {/* Meta chips */}
               <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
                 <span className="rounded-full bg-white/10 px-3 py-1 backdrop-blur">
                   🎯 {profile.yearsExperience}+ years experience
@@ -83,7 +91,6 @@ export default async function InstructorProfilePage({
                 ))}
               </div>
 
-              {/* Specialty chips */}
               <div className="mt-4 flex flex-wrap gap-2">
                 {profile.specialties.map((s) => (
                   <span
@@ -97,7 +104,6 @@ export default async function InstructorProfilePage({
             </div>
           </div>
 
-          {/* CTA row */}
           <div className="mt-8 flex flex-wrap gap-3">
             <a
               href="#courses"
@@ -143,8 +149,8 @@ export default async function InstructorProfilePage({
             <p className="text-xs uppercase tracking-wide text-slate-400">Avg rating</p>
           </div>
           <div>
-            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{stats.reviewCount}</p>
-            <p className="text-xs uppercase tracking-wide text-slate-400">Reviews</p>
+            <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">{data.labs.length}</p>
+            <p className="text-xs uppercase tracking-wide text-slate-400">Hands-on labs</p>
           </div>
         </div>
       </div>
@@ -167,6 +173,52 @@ export default async function InstructorProfilePage({
           </section>
         )}
 
+        {/* ─── Upcoming Live Sessions ─── */}
+        {data.upcomingSessions.length > 0 && (
+          <section id="sessions" className="scroll-mt-20">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                Upcoming Live Sessions
+              </h2>
+              <a
+                href="/sessions"
+                className="text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+              >
+                All sessions →
+              </a>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {data.upcomingSessions.map((s) => (
+                <div
+                  key={s.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">
+                        {s.category}
+                      </span>
+                      <h3 className="mt-2 font-bold text-slate-900 dark:text-slate-100">{s.title}</h3>
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                        🕐 {formatSessionDate(s.startTime)} ({s.timezone})
+                      </p>
+                    </div>
+                    <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                      {s.seatsRemaining} seats left
+                    </span>
+                  </div>
+                  <a
+                    href="/sessions"
+                    className="mt-4 inline-block rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
+                  >
+                    Register →
+                  </a>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ─── Courses ─── */}
         <section id="courses" className="scroll-mt-20">
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -179,6 +231,39 @@ export default async function InstructorProfilePage({
           </div>
         </section>
 
+        {/* ─── Hands-on Labs ─── */}
+        {data.labs.length > 0 && (
+          <section id="labs" className="scroll-mt-20">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+              Hands-on Labs ({data.labs.length}+)
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Practice environments bundled with the courses — run real tools, break real
+              (sandboxed) systems.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {data.labs.map((lab) => (
+                <a
+                  key={lab.id}
+                  href={`/courses/${lab.courseSlug}`}
+                  className="group rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <span className="text-2xl" aria-hidden="true">{lab.icon}</span>
+                  <h3 className="mt-2 font-semibold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-300">
+                    {lab.name}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
+                    {lab.description}
+                  </p>
+                  <p className="mt-3 text-[11px] font-medium uppercase tracking-wide text-indigo-600 dark:text-indigo-400">
+                    {lab.courseTitle}
+                  </p>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* ─── Reviews ─── */}
         {data.reviews.length > 0 && (
           <section>
@@ -187,7 +272,6 @@ export default async function InstructorProfilePage({
             </h2>
 
             <div className="mt-4 grid gap-6 lg:grid-cols-3">
-              {/* Rating breakdown */}
               <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800">
                 <p className="text-4xl font-bold text-slate-900 dark:text-slate-100">
                   {stats.averageRating}
@@ -214,7 +298,6 @@ export default async function InstructorProfilePage({
                 </div>
               </div>
 
-              {/* Review cards */}
               <div className="space-y-4 lg:col-span-2">
                 {data.reviews.slice(0, 6).map((r) => (
                   <div

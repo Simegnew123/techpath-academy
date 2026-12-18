@@ -8,7 +8,8 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { readDB as readMainDB } from "./store";
-import { getSessions } from "./lmsModules";
+import { getSessions, getRegistrationCount } from "./lmsModules";
+import { getLabToolsForCourse } from "./labTools";
 import { buildCourseCardData } from "./courseData";
 import type { CourseCardData } from "@/components/CourseCard";
 import { isVerifiedExpert } from "./experts";
@@ -42,6 +43,31 @@ export type InstructorReviewItem = {
   courseSlug: string;
 };
 
+export type InstructorSessionItem = {
+  id: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+  timezone: string;
+  capacity: number;
+  registeredCount: number;
+  seatsRemaining: number;
+  category: string;
+  meetingPlatform: string;
+};
+
+export type InstructorLabItem = {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  type: string;
+  icon: string;
+  expectedMinutes: number;
+  courseTitle: string;
+  courseSlug: string;
+};
+
 export type InstructorStats = {
   courseCount: number;
   studentCount: number;        // total enrollments across their courses
@@ -61,6 +87,8 @@ export type InstructorPublicData = {
   stats: InstructorStats;
   reviews: InstructorReviewItem[];
   ratingBreakdown: Record<1 | 2 | 3 | 4 | 5, number>;
+  upcomingSessions: InstructorSessionItem[];
+  labs: InstructorLabItem[];
 };
 
 // ---------------------------------------------------------------
@@ -243,11 +271,48 @@ export function getInstructorPublicData(slug: string): InstructorPublicData | nu
   }
   reviews.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-  // Upcoming live sessions taught by this instructor
+  // Upcoming live sessions taught by this instructor (next 4)
   const now = nowISO();
-  const upcomingSessionCount = getSessions({ status: "scheduled" }).filter(
-    (s) => s.instructorId === profile.userId && s.startTime > now
-  ).length;
+  const upcomingSessions: InstructorSessionItem[] = getSessions({ status: "scheduled" })
+    .filter((s) => s.instructorId === profile.userId && s.startTime > now)
+    .sort((a, b) => a.startTime.localeCompare(b.startTime))
+    .slice(0, 4)
+    .map((s) => {
+      const registeredCount = getRegistrationCount(s.id);
+      return {
+        id: s.id,
+        title: s.title,
+        startTime: s.startTime,
+        endTime: s.endTime,
+        timezone: s.timezone,
+        capacity: s.capacity,
+        registeredCount,
+        seatsRemaining: Math.max(0, s.capacity - registeredCount),
+        category: s.category,
+        meetingPlatform: s.meetingPlatform,
+      };
+    });
+
+  // Hands-on labs attached to their courses (up to 6)
+  const labs: InstructorLabItem[] = [];
+  for (const course of courses) {
+    for (const tool of getLabToolsForCourse(course.id)) {
+      if (!tool.isActive) continue;
+      labs.push({
+        id: tool.id,
+        name: tool.name,
+        description: tool.description,
+        category: tool.category,
+        type: tool.type,
+        icon: tool.icon,
+        expectedMinutes: tool.expectedMinutes,
+        courseTitle: course.title,
+        courseSlug: course.slug,
+      });
+      if (labs.length >= 6) break;
+    }
+    if (labs.length >= 6) break;
+  }
 
   return {
     profile,
@@ -262,10 +327,12 @@ export function getInstructorPublicData(slug: string): InstructorPublicData | nu
       studentCount,
       reviewCount: ratingCount,
       averageRating: ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : 0,
-      upcomingSessionCount,
+      upcomingSessionCount: upcomingSessions.length,
     },
     reviews,
     ratingBreakdown: breakdown,
+    upcomingSessions,
+    labs,
   };
 }
 
