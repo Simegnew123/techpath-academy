@@ -1,7 +1,8 @@
 // instructors.ts — Professional instructor profiles & public aggregates.
 //
 // Self-contained data layer backed by data/instructor-profiles.json
-// (same isolation pattern as experts.ts — never touches store.ts writes).
+// and data/instructor-questions.json (same isolation pattern as
+// experts.ts — never touches store.ts writes).
 // Import from server components and route handlers only (uses fs).
 
 import fs from "fs";
@@ -29,6 +30,8 @@ export type InstructorProfile = {
   availabilityNote: string;    // e.g. "Office hours Tue/Thu 18:00 EAT"
   bookingEnabled: boolean;     // show "Book Live Session" CTA
   calendlyUrl: string | null;  // optional external booking link
+  teachingPhilosophy?: string; // short philosophy blurb (<= 600 chars)
+  certifications?: string[];   // e.g. ["CCNA", "CEH"] (<= 10 x 80 chars)
   createdAt: string;
   updatedAt: string;
 };
@@ -68,6 +71,32 @@ export type InstructorLabItem = {
   courseSlug: string;
 };
 
+// ── Q&A ("Ask the Instructor") with moderation ──
+
+export type InstructorQuestionStatus = "pending" | "published" | "hidden";
+
+export type InstructorQuestion = {
+  id: string;
+  instructorUserId: string;                  // owner (denormalized for authz)
+  slug: string;                              // profile slug when asked
+  userId: string;                            // asker
+  userName: string;                          // asker display name (denormalized)
+  question: string;                          // 10..600 chars
+  answer: string | null;                     // <= 1500 chars
+  status: InstructorQuestionStatus;          // pending | published | hidden
+  createdAt: string;
+  answeredAt: string | null;
+};
+
+export type PublicQuestionItem = {
+  id: string;
+  userName: string;
+  question: string;
+  answer: string;
+  createdAt: string;
+  answeredAt: string;
+};
+
 export type InstructorStats = {
   courseCount: number;
   studentCount: number;        // total enrollments across their courses
@@ -89,16 +118,19 @@ export type InstructorPublicData = {
   ratingBreakdown: Record<1 | 2 | 3 | 4 | 5, number>;
   upcomingSessions: InstructorSessionItem[];
   labs: InstructorLabItem[];
+  questions: PublicQuestionItem[]; // published Q&A, newest first
 };
 
 // ---------------------------------------------------------------
-// Storage — data/instructor-profiles.json
+// Storage — data/instructor-profiles.json + data/instructor-questions.json
 // ---------------------------------------------------------------
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "instructor-profiles.json");
+const QUESTIONS_FILE = path.join(DATA_DIR, "instructor-questions.json");
 
 type ProfilesFile = { profiles: InstructorProfile[] };
+type QuestionsFile = { questions: InstructorQuestion[] };
 
 function uid(): string {
   return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -123,6 +155,21 @@ function writeProfiles(profiles: InstructorProfile[]): void {
   fs.writeFileSync(FILE, JSON.stringify({ profiles }, null, 2));
 }
 
+function readQuestions(): InstructorQuestion[] {
+  try {
+    const raw = fs.readFileSync(QUESTIONS_FILE, "utf-8");
+    const parsed = JSON.parse(raw) as Partial<QuestionsFile>;
+    return Array.isArray(parsed.questions) ? parsed.questions : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeQuestions(questions: InstructorQuestion[]): void {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(QUESTIONS_FILE, JSON.stringify({ questions }, null, 2));
+}
+
 // ---------------------------------------------------------------
 // Validation (shared by API + seed)
 // ---------------------------------------------------------------
@@ -138,6 +185,8 @@ export function validateProfileInput(input: {
   availabilityNote?: unknown;
   calendlyUrl?: unknown;
   bookingEnabled?: unknown;
+  teachingPhilosophy?: unknown;
+  certifications?: unknown;
 }): { ok: true; value: Omit<InstructorProfile, "id" | "userId" | "createdAt" | "updatedAt"> } | { ok: false; error: string } {
   const slug = String(input.slug || "").trim().toLowerCase();
   if (!SLUG_PATTERN.test(slug)) {
@@ -164,6 +213,11 @@ export function validateProfileInput(input: {
   if (rawUrl && !/^https:\/\//.test(rawUrl)) {
     return { ok: false, error: "Booking URL must start with https://" };
   }
+  const teachingPhilosophy = String(input.teachingPhilosophy || "").trim().slice(0, 600) || undefined;
+  const certifications = (Array.isArray(input.certifications) ? input.certifications : [])
+    .map((s) => String(s).trim().slice(0, 80))
+    .filter(Boolean)
+    .slice(0, 10);
   return {
     ok: true,
     value: {
@@ -175,12 +229,22 @@ export function validateProfileInput(input: {
       availabilityNote,
       bookingEnabled: input.bookingEnabled !== false,
       calendlyUrl: rawUrl ? rawUrl.slice(0, 300) : null,
+      ...(teachingPhilosophy ? { teachingPhilosophy } : {}),
+      ...(certifications.length > 0 ? { certifications } : {}),
     },
   };
 }
 
+export function validateQuestionInput(input: unknown): { ok: true; value: string } | { ok: false; error: string } {
+  const question = String((input as { question?: unknown })?.question || "").trim().slice(0, 600);
+  if (question.length < 10) {
+    return { ok: false, error: "Question must be at least 10 characters." };
+  }
+  return { ok: true, value: question };
+}
+
 // ---------------------------------------------------------------
-// CRUD
+// Profile CRUD
 // ---------------------------------------------------------------
 
 export function getInstructorProfileBySlug(slug: string): InstructorProfile | undefined {
@@ -223,6 +287,78 @@ export function upsertInstructorProfile(
   profiles.push(profile);
   writeProfiles(profiles);
   return { ok: true, profile };
+}
+
+// ---------------------------------------------------------------
+// Q&A CRUD
+// ---------------------------------------------------------------
+
+export function createInstructorQuestion(args: {
+  instructorUserId: string;
+  slug: string;
+  userId: string;
+  userName: string;
+  question: string;
+}): InstructorQuestion {
+  const q: InstructorQuestion = {
+    id: uid(),
+    instructorUserId: args.instructorUserId,
+    slug: args.slug,
+    userId: args.userId,
+    userName: args.userName,
+    question: args.question,
+    answer: null,
+    status: "pending",
+    createdAt: nowISO(),
+    answeredAt: null,
+  };
+  const all = readQuestions();
+  all.push(q);
+  writeQuestions(all);
+  return q;
+}
+
+export function getInstructorQuestionById(id: string): InstructorQuestion | undefined {
+  return readQuestions().find((q) => q.id === id);
+}
+
+/** All questions for an instructor (any status) — for the owner panel. */
+export function listQuestionsForInstructor(instructorUserId: string): InstructorQuestion[] {
+  return readQuestions()
+    .filter((q) => q.instructorUserId === instructorUserId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Published questions for an instructor — for the public profile. */
+export function listPublishedQuestions(instructorUserId: string, limit = 8): PublicQuestionItem[] {
+  return readQuestions()
+    .filter((q) => q.instructorUserId === instructorUserId && q.status === "published" && q.answer)
+    .sort((a, b) => (b.answeredAt || b.createdAt).localeCompare(a.answeredAt || a.createdAt))
+    .slice(0, limit)
+    .map((q) => ({
+      id: q.id,
+      userName: q.userName,
+      question: q.question,
+      answer: q.answer as string,
+      createdAt: q.createdAt,
+      answeredAt: (q.answeredAt || q.createdAt) as string,
+    }));
+}
+
+export function updateInstructorQuestion(
+  id: string,
+  patch: { answer?: string; status?: InstructorQuestionStatus }
+): InstructorQuestion | undefined {
+  const all = readQuestions();
+  const q = all.find((x) => x.id === id);
+  if (!q) return undefined;
+  if (patch.answer !== undefined) {
+    q.answer = patch.answer.trim().slice(0, 1500) || null;
+    q.answeredAt = q.answer ? nowISO() : null;
+  }
+  if (patch.status) q.status = patch.status;
+  writeQuestions(all);
+  return q;
 }
 
 // ---------------------------------------------------------------
@@ -333,6 +469,7 @@ export function getInstructorPublicData(slug: string): InstructorPublicData | nu
     ratingBreakdown: breakdown,
     upcomingSessions,
     labs,
+    questions: listPublishedQuestions(profile.userId),
   };
 }
 

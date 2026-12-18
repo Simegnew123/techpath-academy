@@ -60,6 +60,10 @@ export async function PUT(req: Request) {
     availabilityNote: sanitizeText(body.availabilityNote, 300),
     bookingEnabled: body.bookingEnabled !== false,
     calendlyUrl: body.calendlyUrl ? sanitizeText(body.calendlyUrl, 300) : null,
+    teachingPhilosophy: body.teachingPhilosophy ? sanitizeText(body.teachingPhilosophy, 600) : "",
+    certifications: Array.isArray(body.certifications)
+      ? body.certifications.map((s: unknown) => sanitizeText(String(s), 80))
+      : [],
   };
 
   const validated = validateProfileInput(cleaned);

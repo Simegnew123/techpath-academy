@@ -45,6 +45,17 @@ export async function POST(
   const audience = ["enterprise", "university", "team", "individual"].includes(body.audience)
     ? body.audience
     : "enterprise";
+  const paymentLabels: Record<string, string> = {
+    invoice: "Bank Invoice",
+    telebirr: "Telebirr",
+    cbe: "CBE Birr",
+    mpesa: "M-Pesa",
+    card: "Card (Flutterwave)",
+    paypal: "PayPal",
+  };
+  const preferredPayment = paymentLabels[body.preferredPayment]
+    ? paymentLabels[body.preferredPayment]
+    : "Bank Invoice";
 
   if (!contactName || !isValidEmail(email) || !message) {
     return NextResponse.json(
@@ -62,7 +73,7 @@ export async function POST(
     intent: "quote",
     seats: Math.max(1, Math.min(5000, Number(body.seats) || 1)),
     interests: [`${profile.headline} — ${profile.specialties.join(", ")}`, ...interests],
-    message: `[Instructor: ${profile.headline}]\n${message}`,
+    message: `[Instructor: ${profile.headline}]\nPreferred payment: ${preferredPayment}\n${message}`,
     source: `instructor:${profile.slug}`,
   });
 

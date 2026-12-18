@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CourseCard from "@/components/CourseCard";
 import InquiryForm from "@/components/InquiryForm";
+import ShareButton from "@/components/ShareButton";
+import AskQuestionForm from "@/components/AskQuestionForm";
 import { getInstructorPublicData } from "@/lib/instructors";
 
 export const revalidate = 60;
@@ -71,6 +73,21 @@ export default async function InstructorProfilePage({
                     ✓ Verified Expert
                   </span>
                 )}
+                {/* Live availability indicator */}
+                {profile.bookingEnabled ? (
+                  <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-medium text-emerald-100 ring-1 ring-emerald-400/30">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                    </span>
+                    Available for sessions
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/60">
+                    <span className="h-2 w-2 rounded-full bg-slate-400" />
+                    Not accepting bookings
+                  </span>
+                )}
               </div>
               <p className="mt-1 text-lg text-white/90">{profile.headline}</p>
               {data.title && <p className="text-sm text-white/70">{data.title}</p>}
@@ -127,6 +144,7 @@ export default async function InstructorProfilePage({
                 📆 Open Booking Calendar
               </a>
             )}
+            <ShareButton slug={profile.slug} />
           </div>
         </div>
       </div>
@@ -260,6 +278,103 @@ export default async function InstructorProfilePage({
                   </p>
                 </a>
               ))}
+            </div>
+          </section>
+        )}
+
+        {/* ─── Teaching Philosophy ─── */}
+        {profile.teachingPhilosophy && (
+          <section>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+              Teaching Philosophy
+            </h2>
+            <blockquote className="mt-3 rounded-2xl border-l-4 border-indigo-500 bg-white p-6 text-slate-600 italic dark:bg-slate-800 dark:text-slate-300">
+              &ldquo;{profile.teachingPhilosophy}&rdquo;
+            </blockquote>
+          </section>
+        )}
+
+        {/* ─── Certifications ─── */}
+        {profile.certifications && profile.certifications.length > 0 && (
+          <section>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+              Certifications & Credentials
+            </h2>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {profile.certifications.map((cert) => (
+                <span
+                  key={cert}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                >
+                  🏅 {cert}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ─── Q&A ─── */}
+        {(data.questions.length > 0 || profile.bookingEnabled) && (
+          <section id="qa" className="scroll-mt-20">
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+              Learner Q&amp;A {data.questions.length > 0 && `(${data.questions.length})`}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Questions from other learners, answered by {data.name.split(" ")[0]}.
+            </p>
+
+            {data.questions.length > 0 && (
+              <div className="mt-4 space-y-4">
+                {data.questions.slice(0, 5).map((q) => (
+                  <div
+                    key={q.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 text-lg" aria-hidden="true">❓</span>
+                      <div className="flex-1">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">
+                          {q.question}
+                        </p>
+                        <p className="text-xs text-slate-400">
+                          asked by {q.userName} ·{" "}
+                          {new Date(q.createdAt).toLocaleDateString("en-GB", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </p>
+
+                        <div className="mt-4 flex items-start gap-3 border-t border-slate-100 pt-4 dark:border-slate-700">
+                          <span className="mt-0.5 text-lg" aria-hidden="true">💡</span>
+                          <div>
+                            <p className="text-sm text-slate-600 dark:text-slate-300">{q.answer}</p>
+                            <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                              — {data.name.split(" ")[0]},{" "}
+                              {new Date(q.answeredAt).toLocaleDateString("en-GB", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-6 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-950 p-6 text-white">
+              <h3 className="text-lg font-bold">Have a question?</h3>
+              <p className="mt-1 text-sm text-white/60">
+                Ask about course content, career paths, or the labs. Your question will be
+                answered here (anonymously if you prefer — just ask in the question).
+              </p>
+              <div className="mt-4">
+                <AskQuestionForm slug={profile.slug} />
+              </div>
             </div>
           </section>
         )}

@@ -2,6 +2,15 @@
 
 import { useState } from "react";
 
+const PAYMENT_METHODS = [
+  { value: "invoice", label: "Bank Invoice" },
+  { value: "telebirr", label: "Telebirr" },
+  { value: "cbe", label: "CBE Birr" },
+  { value: "mpesa", label: "M-Pesa" },
+  { value: "card", label: "Card (Flutterwave)" },
+  { value: "paypal", label: "PayPal" },
+];
+
 export default function InquiryForm({
   instructorSlug,
   instructorName,
@@ -31,6 +40,7 @@ export default function InquiryForm({
         orgName: form.get("orgName"),
         seats: form.get("seats"),
         message: form.get("message"),
+        preferredPayment: form.get("preferredPayment"),
       }),
     });
 
@@ -94,6 +104,17 @@ export default function InquiryForm({
               placeholder="Team size (seats)"
               className="rounded-xl bg-white/10 px-4 py-2.5 text-sm text-white placeholder-white/40 ring-1 ring-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400"
             />
+            <select
+              name="preferredPayment"
+              defaultValue="invoice"
+              className="rounded-xl bg-white/10 px-4 py-2.5 text-sm text-white ring-1 ring-white/15 focus:outline-none focus:ring-2 focus:ring-indigo-400 sm:col-span-2 [&>option]:text-slate-900"
+            >
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <textarea
