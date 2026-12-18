@@ -4,6 +4,7 @@ import { readDB, mutate, uid, nowISO, createQuiz, createQuestion } from "@/lib/s
 import { ensureEnterpriseSeed } from "@/lib/enterprise";
 import { ensureLmsModulesSeed } from "@/lib/lmsModules";
 import { ensureLabToolsSeed } from "@/lib/labTools";
+import { ensureInstructorProfilesSeed } from "@/lib/instructors";
 import { createCourse, createModule, addLesson, getCourseBySlug, createCTFChallenge, createLabConfig } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
 import bcrypt from "bcryptjs";
@@ -519,6 +520,9 @@ export function autoSeed() {
 
   // Lab tools seed — interactive lab tools for courses
   ensureLabToolsSeed();
+
+  // Instructor profiles seed — public instructor pages
+  ensureInstructorProfilesSeed();
 
   console.log("[autoseed] Done! " + readDB().courses.length + " courses, 7 categories, reviews created.");
   } catch (err) {

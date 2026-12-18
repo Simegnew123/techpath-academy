@@ -82,6 +82,7 @@ export default function Nav() {
     { href: "/flashcards", label: "Flashcards", icon: "🃏" },
     { href: "/jobs", label: "Jobs", icon: "💼" },
     { href: "/hall-of-fame", label: "Hall of Fame", icon: "🏆" },
+    { href: "/instructors", label: "Instructors", icon: "🎓" },
   ];
 
   const profileLinks = [
@@ -321,6 +322,7 @@ export default function Nav() {
             <Link href="/flashcards" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🃏 Flashcards</Link>
             <Link href="/jobs" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">💼 Jobs</Link>
             <Link href="/hall-of-fame" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🏆 Hall of Fame</Link>
+            <Link href="/instructors" onClick={() => setMenuOpen(false)} className="py-2 hover:text-indigo-600 dark:hover:text-indigo-400">🎓 Instructors</Link>
             {user && (
               <>
                 <div className="my-1 border-t border-slate-100 dark:border-slate-700" />

@@ -1,0 +1,321 @@
+// instructors.ts — Professional instructor profiles & public aggregates.
+//
+// Self-contained data layer backed by data/instructor-profiles.json
+// (same isolation pattern as experts.ts — never touches store.ts writes).
+// Import from server components and route handlers only (uses fs).
+
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+import { readDB as readMainDB } from "./store";
+import { getSessions } from "./lmsModules";
+import { buildCourseCardData } from "./courseData";
+import type { CourseCardData } from "@/components/CourseCard";
+import { isVerifiedExpert } from "./experts";
+
+// ---------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------
+
+export type InstructorProfile = {
+  id: string;
+  userId: string;              // FK -> users.id (must exist)
+  slug: string;                // URL slug, ^[a-z0-9-]{2,60}$
+  headline: string;            // e.g. "Networking, Telecom & Cybersecurity Instructor"
+  specialties: string[];       // e.g. ["Networking", "Cybersecurity"]
+  yearsExperience: number;
+  languages: string[];         // e.g. ["English", "Amharic"]
+  availabilityNote: string;    // e.g. "Office hours Tue/Thu 18:00 EAT"
+  bookingEnabled: boolean;     // show "Book Live Session" CTA
+  calendlyUrl: string | null;  // optional external booking link
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type InstructorReviewItem = {
+  id: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  studentName: string;
+  courseTitle: string;
+  courseSlug: string;
+};
+
+export type InstructorStats = {
+  courseCount: number;
+  studentCount: number;        // total enrollments across their courses
+  reviewCount: number;
+  averageRating: number;       // 0 when no reviews
+  upcomingSessionCount: number;
+};
+
+export type InstructorPublicData = {
+  profile: InstructorProfile;
+  name: string;
+  title: string;               // User.title, e.g. "Founder & Lead Instructor"
+  bio: string;                 // User.bio
+  avatar: string | null;       // User.avatar
+  verified: boolean;           // verified-expert program status
+  courses: CourseCardData[];   // published, non-archived
+  stats: InstructorStats;
+  reviews: InstructorReviewItem[];
+  ratingBreakdown: Record<1 | 2 | 3 | 4 | 5, number>;
+};
+
+// ---------------------------------------------------------------
+// Storage — data/instructor-profiles.json
+// ---------------------------------------------------------------
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const FILE = path.join(DATA_DIR, "instructor-profiles.json");
+
+type ProfilesFile = { profiles: InstructorProfile[] };
+
+function uid(): string {
+  return crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+function nowISO(): string {
+  return new Date().toISOString();
+}
+
+function readProfiles(): InstructorProfile[] {
+  try {
+    const raw = fs.readFileSync(FILE, "utf-8");
+    const parsed = JSON.parse(raw) as Partial<ProfilesFile>;
+    return Array.isArray(parsed.profiles) ? parsed.profiles : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeProfiles(profiles: InstructorProfile[]): void {
+  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.writeFileSync(FILE, JSON.stringify({ profiles }, null, 2));
+}
+
+// ---------------------------------------------------------------
+// Validation (shared by API + seed)
+// ---------------------------------------------------------------
+
+export const SLUG_PATTERN = /^[a-z0-9-]{2,60}$/;
+
+export function validateProfileInput(input: {
+  slug?: unknown;
+  headline?: unknown;
+  specialties?: unknown;
+  yearsExperience?: unknown;
+  languages?: unknown;
+  availabilityNote?: unknown;
+  calendlyUrl?: unknown;
+  bookingEnabled?: unknown;
+}): { ok: true; value: Omit<InstructorProfile, "id" | "userId" | "createdAt" | "updatedAt"> } | { ok: false; error: string } {
+  const slug = String(input.slug || "").trim().toLowerCase();
+  if (!SLUG_PATTERN.test(slug)) {
+    return { ok: false, error: "Slug must be 2-60 chars: lowercase letters, numbers, hyphens." };
+  }
+  const headline = String(input.headline || "").trim().slice(0, 120);
+  if (headline.length < 4) {
+    return { ok: false, error: "Headline must be at least 4 characters." };
+  }
+  const specialties = (Array.isArray(input.specialties) ? input.specialties : [])
+    .map((s) => String(s).trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 12);
+  if (specialties.length === 0) {
+    return { ok: false, error: "Add at least one specialty." };
+  }
+  const yearsExperience = Math.max(0, Math.min(50, Number(input.yearsExperience) || 0));
+  const languages = (Array.isArray(input.languages) ? input.languages : [])
+    .map((s) => String(s).trim().slice(0, 30))
+    .filter(Boolean)
+    .slice(0, 8);
+  const availabilityNote = String(input.availabilityNote || "").trim().slice(0, 300);
+  const rawUrl = String(input.calendlyUrl || "").trim();
+  if (rawUrl && !/^https:\/\//.test(rawUrl)) {
+    return { ok: false, error: "Booking URL must start with https://" };
+  }
+  return {
+    ok: true,
+    value: {
+      slug,
+      headline,
+      specialties,
+      yearsExperience,
+      languages,
+      availabilityNote,
+      bookingEnabled: input.bookingEnabled !== false,
+      calendlyUrl: rawUrl ? rawUrl.slice(0, 300) : null,
+    },
+  };
+}
+
+// ---------------------------------------------------------------
+// CRUD
+// ---------------------------------------------------------------
+
+export function getInstructorProfileBySlug(slug: string): InstructorProfile | undefined {
+  return readProfiles().find((p) => p.slug === slug.toLowerCase());
+}
+
+export function getInstructorProfileByUserId(userId: string): InstructorProfile | undefined {
+  return readProfiles().find((p) => p.userId === userId);
+}
+
+export function listInstructorProfiles(): InstructorProfile[] {
+  return readProfiles();
+}
+
+export function upsertInstructorProfile(
+  userId: string,
+  input: Omit<InstructorProfile, "id" | "userId" | "createdAt" | "updatedAt">
+): { ok: true; profile: InstructorProfile } | { ok: false; error: string } {
+  const profiles = readProfiles();
+  const user = readMainDB().users.find((u) => u.id === userId);
+  if (!user) return { ok: false, error: "User not found." };
+
+  // Slug uniqueness (excluding self)
+  const clash = profiles.find((p) => p.slug === input.slug && p.userId !== userId);
+  if (clash) return { ok: false, error: `Slug "${input.slug}" is already taken.` };
+
+  const existing = profiles.find((p) => p.userId === userId);
+  if (existing) {
+    Object.assign(existing, input, { updatedAt: nowISO() });
+    writeProfiles(profiles);
+    return { ok: true, profile: existing };
+  }
+  const profile: InstructorProfile = {
+    ...input,
+    id: uid(),
+    userId,
+    createdAt: nowISO(),
+    updatedAt: nowISO(),
+  };
+  profiles.push(profile);
+  writeProfiles(profiles);
+  return { ok: true, profile };
+}
+
+// ---------------------------------------------------------------
+// Public aggregate — the data the professional page renders
+// ---------------------------------------------------------------
+
+export function getInstructorPublicData(slug: string): InstructorPublicData | null {
+  const profile = readProfiles().find((p) => p.slug === slug.toLowerCase());
+  if (!profile) return null;
+
+  const db = readMainDB();
+  const user = db.users.find((u) => u.id === profile.userId);
+  if (!user) return null;
+
+  // Their published, non-archived courses
+  const courses = db.courses.filter(
+    (c) => c.instructorId === profile.userId && c.published && !c.archivedAt
+  );
+  const courseCards: CourseCardData[] = courses.map(buildCourseCardData);
+
+  // Aggregate reviews across their courses
+  const reviews: InstructorReviewItem[] = [];
+  let ratingSum = 0;
+  let ratingCount = 0;
+  const breakdown: Record<1 | 2 | 3 | 4 | 5, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  let studentCount = 0;
+
+  for (const course of courses) {
+    studentCount += db.enrollments.filter((e) => e.courseId === course.id).length;
+
+    for (const r of db.reviews.filter((rev) => rev.courseId === course.id)) {
+      ratingSum += r.rating;
+      ratingCount += 1;
+      if (r.rating >= 1 && r.rating <= 5) breakdown[r.rating as 1 | 2 | 3 | 4 | 5] += 1;
+      const student = db.users.find((u) => u.id === r.userId);
+      reviews.push({
+        id: r.id,
+        rating: r.rating,
+        comment: r.comment,
+        createdAt: r.createdAt,
+        studentName: student?.name || "Learner",
+        courseTitle: course.title,
+        courseSlug: course.slug,
+      });
+    }
+  }
+  reviews.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+  // Upcoming live sessions taught by this instructor
+  const now = nowISO();
+  const upcomingSessionCount = getSessions({ status: "scheduled" }).filter(
+    (s) => s.instructorId === profile.userId && s.startTime > now
+  ).length;
+
+  return {
+    profile,
+    name: user.name,
+    title: user.title || "",
+    bio: user.bio || "",
+    avatar: user.avatar || null,
+    verified: isVerifiedExpert(user.id),
+    courses: courseCards,
+    stats: {
+      courseCount: courses.length,
+      studentCount,
+      reviewCount: ratingCount,
+      averageRating: ratingCount > 0 ? Math.round((ratingSum / ratingCount) * 10) / 10 : 0,
+      upcomingSessionCount,
+    },
+    reviews,
+    ratingBreakdown: breakdown,
+  };
+}
+
+// ---------------------------------------------------------------
+// Seed — idempotent, called from autoseed.ts
+// ---------------------------------------------------------------
+
+export function ensureInstructorProfilesSeed(): void {
+  const profiles = readProfiles();
+  if (profiles.length > 0) return;
+
+  // Find the user who teaches the most courses (the founder)
+  const db = readMainDB();
+  const counts = new Map<string, number>();
+  for (const c of db.courses) {
+    if (c.instructorId) counts.set(c.instructorId, (counts.get(c.instructorId) || 0) + 1);
+  }
+  let topUserId: string | null = null;
+  let topCount = 0;
+  for (const [id, count] of counts.entries()) {
+    if (count > topCount) {
+      topCount = count;
+      topUserId = id;
+    }
+  }
+  if (!topUserId) return;
+
+  const user = db.users.find((u) => u.id === topUserId);
+  if (!user) return;
+
+  const slugBase = user.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  const slug = SLUG_PATTERN.test(slugBase) ? slugBase : `instructor-${uid().slice(0, 8)}`;
+
+  profiles.push({
+    id: uid(),
+    userId: topUserId,
+    slug,
+    headline: "Networking, Telecom & Cybersecurity Instructor",
+    specialties: ["Networking", "Cybersecurity", "Linux", "Cloud", "AI"],
+    yearsExperience: 10,
+    languages: ["English", "Amharic"],
+    availabilityNote: "Office hours Tue/Thu 18:00–20:00 EAT",
+    bookingEnabled: true,
+    calendlyUrl: null,
+    createdAt: nowISO(),
+    updatedAt: nowISO(),
+  });
+  writeProfiles(profiles);
+}
