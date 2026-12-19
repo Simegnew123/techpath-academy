@@ -35,6 +35,10 @@ export default function InstructorProfileEditor() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [qaMsg, setQaMsg] = useState<string | null>(null);
+  const [avatar, setAvatar] = useState("");
+  const [userName, setUserName] = useState("");
+  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     fetch("/api/instructors/me")
@@ -45,6 +49,8 @@ export default function InstructorProfileEditor() {
           setLoading(false);
           return;
         }
+        setAvatar(d.user?.avatar || "");
+        setUserName(d.user?.name || "");
         setProfile({
           slug: "",
           headline: "",
@@ -121,6 +127,70 @@ export default function InstructorProfileEditor() {
     }
   }
 
+  // ── Photo upload ──
+
+  async function saveAvatar(value: string) {
+    setPhotoMsg(null);
+    setUploading(true);
+    const res = await fetch("/api/users/me/avatar", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ avatar: value }),
+    });
+    setUploading(false);
+    const d = await res.json().catch(() => null);
+    if (res.ok) {
+      setAvatar(value);
+      setPhotoMsg(value ? "Photo updated ✓" : "Photo removed");
+      router.refresh();
+    } else {
+      setPhotoMsg(d?.error || "Failed to update photo");
+    }
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      setPhotoMsg("Please pick an image file (JPG, PNG, WebP).");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new window.Image();
+      img.onload = () => {
+        // Center-crop to a square, downscale to 320×320
+        const size = Math.min(img.width, img.height);
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 320;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          setPhotoMsg("Could not process the image — try pasting an image URL instead.");
+          return;
+        }
+        ctx.drawImage(
+          img,
+          (img.width - size) / 2,
+          (img.height - size) / 2,
+          size,
+          size,
+          0,
+          0,
+          320,
+          320
+        );
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        saveAvatar(dataUrl);
+      };
+      img.onerror = () => setPhotoMsg("Could not read that image file.");
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => setPhotoMsg("Could not read that file.");
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
   if (loading) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center text-slate-400">Loading…</div>
@@ -149,6 +219,52 @@ export default function InstructorProfileEditor() {
         </p>
 
         <form onSubmit={save} className="mt-8 space-y-5">
+          {/* ── Profile photo ── */}
+          <div className="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-700">
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatar}
+                alt="Profile photo"
+                className="h-20 w-20 rounded-full object-cover ring-2 ring-indigo-500"
+              />
+            ) : (
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-indigo-100 text-2xl font-bold text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                {userName.charAt(0).toUpperCase() || "?"}
+              </div>
+            )}
+            <div className="flex-1">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                Profile photo
+              </p>
+              <p className="text-xs text-slate-400">
+                Square photo works best (JPG/PNG/WebP, auto-resized to 320×320).
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <label className="cursor-pointer rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-500">
+                  {uploading ? "Uploading…" : avatar ? "Change photo" : "Upload photo"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={handleFileChange}
+                    disabled={uploading}
+                  />
+                </label>
+                {avatar && (
+                  <button
+                    type="button"
+                    onClick={() => saveAvatar("")}
+                    className="rounded-lg bg-slate-200 px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              {photoMsg && <p className="mt-2 text-xs text-indigo-600 dark:text-indigo-400">{photoMsg}</p>}
+            </div>
+          </div>
+
           <div>
             <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
               Profile slug *

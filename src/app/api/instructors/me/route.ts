@@ -18,7 +18,12 @@ export async function GET() {
   }
   const profile = getInstructorProfileByUserId(user.id);
   return NextResponse.json({
-    user: { id: user.id, name: user.name, role: user.role },
+    user: {
+      id: user.id,
+      name: user.name,
+      role: user.role,
+      avatar: user.avatar || "",
+    },
     instructorProfile: profile || null,
   });
 }
