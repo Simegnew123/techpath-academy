@@ -8,6 +8,7 @@ import { getCourses } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
 import { buildCourseCardData } from "@/lib/courseData";
 import { getLessonsForCourse, readDB } from "@/lib/store";
+import { getInstructorProfileByUserId } from "@/lib/instructors";
 
 export const revalidate = 60;
 
@@ -28,6 +29,32 @@ export default function HomePage() {
   const totalCertificates = db.certificates.length;
   const totalStudents = db.enrollments.length;
   const careerPaths = CATEGORIES.filter((c) => c.slug !== "other").length;
+
+  // Real reviews only — no fabricated testimonials. If a learner hasn't
+  // publicly reviewed a course, we don't invent a quote for them.
+  const realReviews = db.reviews
+    .filter((r) => r.comment && r.comment.length > 20 && r.rating >= 4)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 3)
+    .map((r) => {
+      const student = db.users.find((u) => u.id === r.userId);
+      const course = db.courses.find((c) => c.id === r.courseId);
+      return {
+        quote: r.comment as string,
+        name: student?.name || "TechPath learner",
+        role: course ? `Studying ${course.title}` : "TechPath Academy learner",
+        avatar: (student?.name || "L").charAt(0).toUpperCase(),
+      };
+    });
+
+  // Founder: real account data (photo, certifications) — falls back to initials
+  const founder = db.users.find((u) => u.role === "admin") || db.users[0];
+  const founderProfile = founder ? getInstructorProfileByUserId(founder.id) : undefined;
+  const founderSkills =
+    founderProfile?.specialties?.length
+      ? founderProfile.specialties
+      : ["Network Engineering", "Linux Security", "Penetration Testing", "Cloud Infrastructure"];
+  const founderCerts = founderProfile?.certifications || [];
 
   // Real, verifiable specs — never show 0+
   const specs = [
@@ -244,8 +271,9 @@ export default function HomePage() {
       </section>
 
       {/* ===============================================
-          TESTIMONIALS — Social proof
+          TESTIMONIALS — real reviews only (hidden until learners review)
           =============================================== */}
+      {realReviews.length > 0 && (
       <section className="border-t border-slate-200 py-16 dark:border-slate-800">
         <div className="mx-auto max-w-5xl px-4">
           <div className="text-center">
@@ -256,27 +284,8 @@ export default function HomePage() {
           </div>
 
           <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              {
-                quote: "The Linux security labs were the most practical thing I&apos;ve done. I went from zero to configuring firewalls on my own home server in two weeks.",
-                name: "Dawit M.",
-                role: "IT Support Technician",
-                avatar: "DM",
-              },
-              {
-                quote: "I passed my CompTIA Network+ after taking the networking track here. The packet-capture exercises made subnetting finally click.",
-                name: "Helen T.",
-                role: "Junior Network Engineer",
-                avatar: "HT",
-              },
-                {
-                quote: "The ethical hacking course doesn&apos;t just show you tools — it teaches you the methodology. I&apos;m now doing penetration testing at my company.",
-                name: "Yonas G.",
-                role: "Security Analyst",
-                avatar: "YG",
-              },
-            ].map((t) => (
-              <div key={t.name} className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
+            {realReviews.map((t) => (
+              <div key={`${t.name}-${t.role}`} className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
                 {/* Stars */}
                 <div className="flex gap-0.5 text-amber-400">
                   {[1,2,3,4,5].map((s) => (
@@ -298,6 +307,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ===============================================
           FOUNDER / INSTRUCTOR — Trust & credibility
@@ -305,11 +315,20 @@ export default function HomePage() {
       <section className="border-t border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-950/50">
         <div className="mx-auto max-w-4xl px-4">
           <div className="grid items-center gap-8 md:grid-cols-3">
-            {/* Avatar */}
+            {/* Avatar — real uploaded photo, falls back to initials */}
             <div className="flex justify-center md:justify-start">
-              <div className="flex h-32 w-32 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-5xl font-bold text-white shadow-xl">
-                SA
-              </div>
+              {founder?.avatar ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={founder.avatar}
+                  alt={founder?.name || "Founder"}
+                  className="h-32 w-32 rounded-2xl object-cover shadow-xl ring-4 ring-indigo-100 dark:ring-indigo-950"
+                />
+              ) : (
+                <div className="flex h-32 w-32 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-5xl font-bold text-white shadow-xl">
+                  {(founder?.name || "SA").split(" ").map((w) => w.charAt(0)).slice(0, 2).join("").toUpperCase()}
+                </div>
+              )}
             </div>
 
             {/* Bio */}
@@ -326,12 +345,22 @@ export default function HomePage() {
               </p>
 
               <div className="mt-4 flex flex-wrap gap-2">
-                {["Network Engineering", "Linux Security", "Penetration Testing", "Cloud Infrastructure", "Python Automation"].map((skill) => (
+                {founderSkills.map((skill) => (
                   <span key={skill} className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
                     {skill}
                   </span>
                 ))}
               </div>
+
+              {founderCerts.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {founderCerts.map((cert) => (
+                    <span key={cert} className="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-900">
+                      🏅 {cert}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               <div className="mt-6 flex gap-3">
                 <Link href="/contact" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-600 dark:text-slate-300">
