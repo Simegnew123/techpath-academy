@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { createAuditLog } from "@/lib/store";
-import { getOrgComplianceReport, complianceMembersCsv, complianceCertificatesCsv, complianceFindingsCsv } from "@/lib/compliance";
+import { getOrgComplianceReport, complianceMembersCsv, complianceCertificatesCsv, complianceFindingsCsv, exportCompliancePdf } from "@/lib/compliance";
 
 /**
  * GET /api/admin/compliance?orgId=xxx
@@ -24,6 +24,25 @@ export async function GET(req: NextRequest) {
 
   const format = req.nextUrl.searchParams.get("format");
   const section = req.nextUrl.searchParams.get("section");
+
+  if (format === "pdf") {
+    const pdf = exportCompliancePdf(report, { generatedBy: user.name });
+    createAuditLog({
+      userId: user.id,
+      userName: user.name,
+      action: "EXPORT_DATA",
+      entity: "compliance",
+      entityId: `${orgId}:pdf`,
+      details: `Exported compliance evidence pack PDF for ${report.organization.name}`,
+    });
+    const filename = `compliance-evidence-${orgId}-${new Date().toISOString().slice(0, 10)}.pdf`;
+    return new NextResponse(pdf as unknown as BodyInit, {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+      },
+    });
+  }
 
   if (format === "csv") {
     let csv = "";

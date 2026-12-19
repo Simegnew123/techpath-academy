@@ -107,6 +107,12 @@ export default function AdminCompliancePage() {
         {selected && (
           <div className="flex flex-wrap gap-2">
             <a
+              href={`/api/admin/compliance?orgId=${selected}&format=pdf`}
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              📄 Download evidence pack (PDF)
+            </a>
+            <a
               href={`/api/admin/compliance?orgId=${selected}&format=csv&section=members`}
               className="rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition hover:border-indigo-300 hover:text-indigo-600 dark:border-slate-600 dark:text-slate-300"
             >

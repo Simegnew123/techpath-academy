@@ -14,6 +14,7 @@ import {
   computePostureScore,
   readEnterprise,
 } from "./enterprise";
+import { PdfDoc, COLORS } from "./pdfReport";
 
 // ---------------------------------------------------------------
 // Types
@@ -292,4 +293,155 @@ export function complianceFindingsCsv(report: OrgComplianceReport): string {
     ),
   ];
   return rows.join("\n");
+}
+
+// ---------------------------------------------------------------
+// PDF export — evidence pack as a shareable, branded PDF
+// ---------------------------------------------------------------
+
+export function exportCompliancePdf(
+  report: OrgComplianceReport,
+  opts: { generatedBy?: string } = {}
+): Uint8Array {
+  const org = report.organization;
+  const generatedAt = new Date();
+  const dateStr = generatedAt.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  const doc = new PdfDoc({
+    headerTitle: `${org.name} - Compliance Evidence Pack`,
+    footerNote: `Generated ${dateStr} - Confidential`,
+  });
+
+  // ---- Cover ----
+  doc.title("Compliance Evidence Pack", { size: 22 });
+  doc.paragraph(
+    `This pack consolidates training records, certificate validity, security findings, ` +
+      `and SLA performance for ${org.name} into a single auditor-ready document. ` +
+      `It maps completed training to ISO 27001, PCI-DSS, and NIST CSF controls.`
+  );
+  doc.gap(6);
+  doc.kv("Organization", org.name);
+  doc.kv("Service tier", org.serviceTier);
+  doc.kv("SLA level", org.slaLevel);
+  doc.kv("Seats", String(org.seats));
+  doc.kv("Report date", dateStr);
+  doc.gap(10);
+
+  // ---- KPI cards ----
+  doc.heading("Key metrics");
+  doc.stats([
+    { label: "Members tracked", value: String(report.kpis.totalMembers) },
+    { label: "Courses completed", value: String(report.kpis.coursesCompleted), tone: "green" },
+    { label: "Certificates valid", value: String(report.kpis.certificatesValid), tone: "green" },
+    { label: "Expiring (30d)", value: String(report.kpis.certificatesExpiring), tone: "amber" },
+  ]);
+  doc.stats([
+    { label: "Posture score", value: `${report.kpis.postureScore}/100`, tone: report.kpis.postureScore >= 70 ? "green" : "amber" },
+    { label: "Open findings", value: String(report.kpis.openFindings), tone: report.kpis.openFindings === 0 ? "green" : "red" },
+    { label: "Open tickets", value: String(report.kpis.openTickets) },
+    { label: "SLA breaches", value: String(report.kpis.slaBreaches), tone: report.kpis.slaBreaches === 0 ? "green" : "red" },
+  ]);
+
+  // ---- Framework mapping ----
+  doc.heading("Framework mapping");
+  doc.table({
+    columns: [
+      { header: "Framework", width: 90 },
+      { header: "Control", width: 70 },
+      { header: "Title", width: 230 },
+      { header: "Status", width: 100, pillKey: (row) => {
+        if (row.Status === "COMPLIANT") return "green";
+        if (row.Status === "PARTIAL") return "amber";
+        return "red";
+      } },
+    ],
+    rows: report.frameworks.map((f) => ({
+      Framework: f.framework,
+      Control: f.control,
+      Title: f.title,
+      Status: f.status.toUpperCase(),
+    })),
+  });
+
+  // ---- Training matrix ----
+  doc.heading("Training matrix");
+  doc.table({
+    columns: [
+      { header: "Name", width: 140 },
+      { header: "Role", width: 90 },
+      { header: "Enr", width: 45, align: "right" },
+      { header: "Done", width: 45, align: "right" },
+      { header: "Prog %", width: 55, align: "right" },
+      { header: "Certs", width: 45, align: "right" },
+      { header: "Last login", width: 110 },
+    ],
+    rows: report.members.map((m) => ({
+      Name: m.name,
+      Role: m.role,
+      Enr: String(m.enrollments),
+      Done: String(m.coursesCompleted),
+      "Prog %": String(m.avgProgressPct),
+      Certs: String(m.certificates.length),
+      "Last login": m.lastLoginAt ? new Date(m.lastLoginAt).toLocaleDateString("en-GB") : "never",
+    })),
+  });
+
+  // ---- Certificates ----
+  doc.heading("Certificates");
+  doc.table({
+    columns: [
+      { header: "Member", width: 130 },
+      { header: "Code", width: 90 },
+      { header: "Course", width: 160 },
+      { header: "Issued", width: 70 },
+      { header: "Expires", width: 70 },
+      { header: "Validity", width: 70, pillKey: (row) => {
+        if (row.Validity === "valid") return "green";
+        if (row.Validity === "expiring") return "amber";
+        return "red";
+      } },
+    ],
+    rows: report.members.flatMap((m) =>
+      m.certificates.map((c) => ({
+        Member: m.name,
+        Code: c.code,
+        Course: c.courseTitle,
+        Issued: new Date(c.issuedAt).toLocaleDateString("en-GB"),
+        Expires: c.expiresAt ? new Date(c.expiresAt).toLocaleDateString("en-GB") : "never",
+        Validity: c.validity,
+      }))
+    ),
+  });
+
+  // ---- Findings ----
+  doc.heading("Security findings");
+  doc.table({
+    columns: [
+      { header: "Assessment", width: 120, wrap: true },
+      { header: "Finding", width: 190, wrap: true },
+      { header: "Severity", width: 70, pillKey: (row) => {
+        if (row.Severity === "critical" || row.Severity === "high") return "red";
+        if (row.Severity === "medium") return "amber";
+        return "gray";
+      } },
+      { header: "Status", width: 70 },
+      { header: "Due", width: 70 },
+    ],
+    rows: report.findings.map((f) => ({
+      Assessment: f.assessmentName,
+      Finding: f.title,
+      Severity: f.severity,
+      Status: f.status,
+      Due: f.dueDate ? new Date(f.dueDate).toLocaleDateString("en-GB") : "-",
+    })),
+  });
+
+  // ---- Sign-off ----
+  doc.signoff(opts.generatedBy || "TechPath Academy Compliance Engine");
+
+  return doc.build();
 }
