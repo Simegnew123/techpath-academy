@@ -11,6 +11,7 @@ import {
   getExpiredCertificates,
 } from "@/lib/store";
 import { buildCourseCardData } from "@/lib/courseData";
+import { getUserSubscription, getPlanById } from "@/lib/subscriptions";
 import GamificationWidget from "@/components/GamificationWidget";
 import DailyReviewWidget from "@/components/DailyReviewWidget";
 import AdaptiveLearningPath from "@/components/AdaptiveLearningPath";
@@ -94,6 +95,56 @@ export default async function DashboardPage({
           </Link>
         </div>
       </div>
+
+      {/* TechPath Pro membership card */}
+      {(() => {
+        const sub = getUserSubscription(user.id);
+        const plan = sub ? getPlanById(sub.planId) : null;
+        if (!sub || sub.status === "expired" || sub.status === "rejected") {
+          return (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-indigo-800 p-6 text-white">
+              <div>
+                <h3 className="text-lg font-bold">🎓 TechPath Pro — all courses, one membership</h3>
+                <p className="mt-1 text-sm text-indigo-100">
+                  Unlimited access to every course, lab, and CTF. Cancel anytime.
+                </p>
+              </div>
+              <Link
+                href="/pricing"
+                className="rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50"
+              >
+                See Plans →
+              </Link>
+            </div>
+          );
+        }
+        const end = sub.currentPeriodEnd ? new Date(sub.currentPeriodEnd) : null;
+        return (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-6">
+            <div>
+              <h3 className="text-lg font-bold text-emerald-900">
+                ⭐ {plan?.name || "TechPath Pro"}{" "}
+                {sub.status === "cancelled" && (
+                  <span className="rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                    won&apos;t renew
+                  </span>
+                )}
+              </h3>
+              <p className="mt-1 text-sm text-emerald-700">
+                {end
+                  ? `All courses unlocked until ${end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+                  : "All courses unlocked"}
+              </p>
+            </div>
+            <Link
+              href="/pricing"
+              className="rounded-xl border border-emerald-300 bg-white px-5 py-2.5 text-sm font-bold text-emerald-700 transition hover:bg-emerald-50"
+            >
+              {sub.status === "cancelled" ? "Reactivate" : "Extend"}
+            </Link>
+          </div>
+        );
+      })()}
 
       {/* Pending payment banner (Telebirr / CBE) */}
       {sp.pending === "1" && (

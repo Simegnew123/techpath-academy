@@ -110,6 +110,12 @@ export default async function AdminPage() {
               >
                 💳 Payments
               </Link>
+              <Link
+                href="/admin/subscriptions"
+                className="rounded-xl border border-indigo-300 bg-indigo-50 px-5 py-2.5 font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              >
+                ⭐ Subscriptions
+              </Link>
             </>
           )}
           <Link

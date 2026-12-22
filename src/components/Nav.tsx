@@ -119,6 +119,7 @@ export default function Nav() {
         >
           <Link href="/courses" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Courses</Link>
           <Link href="/programs" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Programs</Link>
+          <Link href="/pricing" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Pricing</Link>
           <Link href="/sessions" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Live Sessions</Link>
           <Link href="/services" className="whitespace-nowrap hover:text-indigo-600 dark:hover:text-indigo-400">Services</Link>
           <Link href="/quote" className="whitespace-nowrap font-semibold hover:text-indigo-600 dark:hover:text-indigo-400">For Business</Link>

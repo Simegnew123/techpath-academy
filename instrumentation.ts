@@ -11,6 +11,28 @@ export async function register() {
       console.error("[instrumentation] Auto-seed failed (non-fatal):", err);
     }
 
+    // ── Subscription sweep (expiry + 3-day warning) ──
+    try {
+      const { ensureSeed, runSubscriptionSweep } = await import("./src/lib/subscriptions");
+      ensureSeed();
+      runSubscriptionSweep();
+      const g2 = globalThis as unknown as { __subSweepTimer?: ReturnType<typeof setInterval> };
+      if (!g2.__subSweepTimer) {
+        g2.__subSweepTimer = setInterval(async () => {
+          try {
+            const { runSubscriptionSweep: sweep } = await import("./src/lib/subscriptions");
+            const r = sweep();
+            if (r.expired > 0) console.log(`[subscriptions] ${r.expired} expired, ${r.warned} warned`);
+          } catch (err) {
+            console.error("[subscriptions] sweep failed (non-fatal):", err);
+          }
+        }, 6 * 60 * 60 * 1000); // every 6 hours
+        g2.__subSweepTimer.unref?.();
+      }
+    } catch (err) {
+      console.error("[instrumentation] Subscription sweep init failed (non-fatal):", err);
+    }
+
     // ── Optional in-process VILT reminder scheduler ──
     // Runs only when real SMTP delivery is configured. Disable with
     // ENABLE_SESSION_REMINDERS=false (e.g. if you drive reminders via an

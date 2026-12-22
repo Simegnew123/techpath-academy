@@ -20,6 +20,12 @@ function backupFile(name: string): string | null {
 function snapshot() {
   const db = readDB();
   const ent = readEnterprise();
+  let subsCount = 0;
+  try {
+    subsCount = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "subscriptions.json"), "utf-8")).subscriptions.length;
+  } catch {
+    subsCount = 0;
+  }
   return {
     users: db.users.length,
     courses: db.courses.length,
@@ -32,6 +38,7 @@ function snapshot() {
     supportTickets: ent.supportTickets.length,
     kbArticles: ent.kbArticles.length,
     securityFindings: ent.securityFindings.length,
+    subscriptions: subsCount,
   };
 }
 
@@ -73,13 +80,24 @@ export async function POST(req: NextRequest) {
     const before = snapshot();
     const dbBackup = backupFile("db.json");
     const entBackup = backupFile("enterprise.json");
+    const subBackup = backupFile("subscriptions.json");
 
     // 1. Factory-reset the main database (users, sessions, payments, …)
     writeDB(emptyDB());
 
-    // 2. Re-seed to fresh-deployment state (admin, categories, courses,
+    // 2. Wipe TechPath Pro subscriptions (fresh plans re-seed below)
+    fs.writeFileSync(
+      path.join(DATA_DIR, "subscriptions.json"),
+      JSON.stringify({ plans: [], subscriptions: [] }, null, 2)
+    );
+
+    // 3. Re-seed to fresh-deployment state (admin, categories, courses,
     //    demo student + reviews, public KB, demo org)
     autoSeed();
+
+    // 4. Re-seed subscription plans
+    const { ensureSeed } = await import("@/lib/subscriptions");
+    ensureSeed();
 
     const after = snapshot();
 
@@ -89,7 +107,7 @@ export async function POST(req: NextRequest) {
         "Platform data reset to fresh-deployment state. All test users, " +
         "sessions, payments, enrollments, and tickets cleared. Admin account " +
         "and courses restored. Everyone must re-login.",
-      backups: { db: dbBackup, enterprise: entBackup },
+      backups: { db: dbBackup, enterprise: entBackup, subscriptions: subBackup },
       before,
       after,
     });
