@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Logo from "./Logo";
+import EmailLink from "./EmailLink";
 
 export default function Footer() {
   const [isStandalone, setIsStandalone] = useState(false);
@@ -68,7 +69,16 @@ export default function Footer() {
               {!isStandalone && (
                 <li><Link href="/install" className="hover:text-indigo-600 dark:hover:text-indigo-400">📲 Install App</Link></li>
               )}
-              <li><a href="mailto:ademezerihun2013@gmail.com" className="hover:text-indigo-600 dark:hover:text-indigo-400">Email Support</a></li>
+              <li>
+                <EmailLink
+                  email="ademezerihun2013@gmail.com"
+                  subject="TechPath Academy — support"
+                  body="Hi TechPath team, I need help with:"
+                  className="hover:text-indigo-600 dark:hover:text-indigo-400"
+                >
+                  Email Support
+                </EmailLink>
+              </li>
             </ul>
           </div>
         </div>

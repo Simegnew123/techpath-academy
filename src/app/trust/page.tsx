@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import EmailLink from "@/components/EmailLink";
 
 export const metadata: Metadata = {
   title: "Trust & Security — TechPath Academy",
@@ -237,10 +238,14 @@ export default function TrustPage() {
           <ul className="mt-4 space-y-2 text-sm text-slate-600 dark:text-slate-300">
             <li>
               <strong className="text-slate-900 dark:text-slate-100">Contact:</strong>{" "}
-              <a href="mailto:ademezerihun2013@gmail.com" className="text-indigo-600 hover:underline dark:text-indigo-400">
+              <EmailLink
+                email="ademezerihun2013@gmail.com"
+                subject="Security disclosure"
+                body="Description of the vulnerability:"
+                className="text-indigo-600 hover:underline dark:text-indigo-400"
+              >
                 ademezerihun2013@gmail.com
-              </a>{" "}
-              (subject: &quot;Security disclosure&quot;)
+              </EmailLink>
             </li>
             <li><strong className="text-slate-900 dark:text-slate-100">Response:</strong> acknowledgment within 72 hours; status updates until resolution</li>
             <li><strong className="text-slate-900 dark:text-slate-100">Scope:</strong> our web platform and APIs. Do not test systems you don&apos;t own or lack authorization for.</li>

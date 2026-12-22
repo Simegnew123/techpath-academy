@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import EmailLink from "@/components/EmailLink";
 
 export const metadata: Metadata = {
   title: "Contact — TechPath Academy",
@@ -17,9 +18,14 @@ export default function ContactPage() {
         <div className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-200">📧 Email</h2>
           <p className="mt-2 text-slate-600 dark:text-slate-400">
-            <a href="mailto:ademezerihun2013@gmail.com" className="text-indigo-600 hover:underline dark:text-indigo-400">
+            <EmailLink
+              email="ademezerihun2013@gmail.com"
+              subject="TechPath Academy — contact"
+              body="Hi TechPath team,"
+              className="text-indigo-600 hover:underline dark:text-indigo-400"
+            >
               ademezerihun2013@gmail.com
-            </a>
+            </EmailLink>
           </p>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             We typically respond within 24–48 hours.

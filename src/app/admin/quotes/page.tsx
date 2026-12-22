@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { listQuoteRequests, type QuoteStatus } from "@/lib/quotes";
 import QuoteStatusActions from "@/components/QuoteStatusActions";
+import EmailLink from "@/components/EmailLink";
 import Link from "next/link";
 
 export const metadata = { title: "Quote Requests — TechPath Admin" };
@@ -103,9 +104,14 @@ export default async function AdminQuotesPage({
                 <tr key={q.id} className="align-top hover:bg-slate-50 dark:hover:bg-slate-800/60">
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-900 dark:text-slate-100">{q.contactName}</div>
-                    <a href={`mailto:${q.email}`} className="text-xs text-indigo-600 hover:underline dark:text-indigo-400">
+                    <EmailLink
+                      email={q.email}
+                      subject={`Your TechPath Academy quote — ${q.orgName}`}
+                      body={`Dear ${q.contactName},\n\nThank you for your interest in TechPath Academy. Here is your quote:\n`}
+                      className="text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                    >
                       {q.email}
-                    </a>
+                    </EmailLink>
                     {q.phone && <div className="text-xs text-slate-400">{q.phone}</div>}
                   </td>
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{q.orgName}</td>

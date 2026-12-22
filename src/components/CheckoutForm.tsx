@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { PaymentMethod } from "@/lib/payments";
+import EmailLink from "./EmailLink";
 
 interface MethodConfig {
   telebirr: boolean;
@@ -105,9 +106,14 @@ export default function CheckoutForm({
         <p className="mt-2 text-sm text-amber-700">
           The site administrator hasn&apos;t set up payment processing yet.
           Please contact{" "}
-          <a href="mailto:ademezerihun2013@gmail.com" className="underline">
+          <EmailLink
+            email="ademezerihun2013@gmail.com"
+            subject="Payment support — TechPath Academy"
+            body="Hi, I need help completing my purchase:"
+            className="underline"
+          >
             support
-          </a>{" "}
+          </EmailLink>{" "}
           to complete your purchase.
         </p>
       </div>
@@ -184,6 +190,16 @@ export default function CheckoutForm({
               </button>
             </div>
             <p className="leading-relaxed">{info.note}</p>
+            <p className="mt-1 text-xs">
+              <EmailLink
+                email="ademezerihun2013@gmail.com"
+                subject={`Payment receipt — ${method === "telebirr" ? "Telebirr" : "CBE"} — TechPath Academy`}
+                body={`Hi,\n\nI have completed my ${method === "telebirr" ? "Telebirr" : "CBE"} payment.\n\nTransaction ID:\nCourse:\nAmount:\n\nThank you!`}
+                className="text-indigo-600 underline dark:text-indigo-400"
+              >
+                📧 Send receipt by email
+              </EmailLink>
+            </p>
             <div className="rounded-lg bg-white px-4 py-2 text-xs text-amber-700 dark:bg-slate-800 dark:text-amber-400">
               💡 <strong>Step 1:</strong> Send money to the account above via {method === "telebirr" ? "Telebirr app or *127#" : "CBE Birr / Internet Banking"}.
               <br />

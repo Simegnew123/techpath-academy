@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import EmailLink from "@/components/EmailLink";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — TechPath Academy",
@@ -67,9 +68,14 @@ export default function PrivacyPage() {
         <h2 className="text-slate-800 dark:text-slate-200">8. Contact</h2>
         <p className="text-slate-600 dark:text-slate-400">
           Questions about this policy? Email us at{" "}
-          <a href="mailto:ademezerihun2013@gmail.com" className="text-indigo-600 hover:underline dark:text-indigo-400">
+          <EmailLink
+            email="ademezerihun2013@gmail.com"
+            subject="Privacy question — TechPath Academy"
+            body="Hi, I have a question about the privacy policy:"
+            className="text-indigo-600 hover:underline dark:text-indigo-400"
+          >
             ademezerihun2013@gmail.com
-          </a>.
+          </EmailLink>.
         </p>
       </div>
     </div>

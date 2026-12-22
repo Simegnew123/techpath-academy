@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import EmailLink from "@/components/EmailLink";
 
 export const metadata: Metadata = {
   title: "Terms of Service — TechPath Academy",
@@ -38,7 +39,16 @@ export default function TermsPage() {
         <ul className="text-slate-600 dark:text-slate-400">
           <li>We support Telebirr, CBE, PayPal, Card, and M-Pesa payments.</li>
           <li>Refund requests must be made within 7 days of purchase if you have completed less than 25% of the course.</li>
-          <li>Contact <a href="mailto:ademezerihun2013@gmail.com" className="text-indigo-600 hover:underline dark:text-indigo-400">ademezerihun2013@gmail.com</a> for refund requests.</li>
+          <li>Contact{" "}
+            <EmailLink
+              email="ademezerihun2013@gmail.com"
+              subject="Refund request — TechPath Academy"
+              body="Hi, I would like to request a refund. Course: "
+              className="text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              ademezerihun2013@gmail.com
+            </EmailLink>{" "}
+            for refund requests.</li>
         </ul>
 
         <h2 className="text-slate-800 dark:text-slate-200">5. Acceptable Use</h2>
@@ -68,7 +78,16 @@ export default function TermsPage() {
 
         <h2 className="text-slate-800 dark:text-slate-200">9. Contact</h2>
         <p className="text-slate-600 dark:text-slate-400">
-          Email <a href="mailto:ademezerihun2013@gmail.com" className="text-indigo-600 hover:underline dark:text-indigo-400">ademezerihun2013@gmail.com</a> with any questions.
+          Email{" "}
+          <EmailLink
+            email="ademezerihun2013@gmail.com"
+            subject="Question — TechPath Academy"
+            body="Hi, I have a question about the terms of service."
+            className="text-indigo-600 hover:underline dark:text-indigo-400"
+          >
+            ademezerihun2013@gmail.com
+          </EmailLink>{" "}
+          with any questions.
         </p>
       </div>
     </div>
