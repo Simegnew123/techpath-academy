@@ -1,21 +1,21 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import EmailLink from "@/components/EmailLink";
 
 export const metadata: Metadata = {
-  title: "Trust & Security — TechPath Academy",
+  title: "Trust & Security â€” TechPath Academy",
   description:
     "Our security posture, honest compliance roadmap, data handling practices, uptime status, and responsible disclosure policy.",
 };
 
-// ── Real, implemented platform capabilities — no aspirational claims ──
+// â”€â”€ Real, implemented platform capabilities â€” no aspirational claims â”€â”€
 const POSTURE = [
   {
     area: "Authentication & access",
     items: [
       "Passwords hashed with bcrypt (cost factor 10)",
       "Optional TOTP multi-factor authentication (MFA) per account",
-      "Role-based access control — student, instructor, teaching assistant, admin, auditor",
+      "Role-based access control â€” student, instructor, teaching assistant, admin, auditor",
       "Sessions expire automatically after 30 days",
       "OIDC single sign-on (Authorization Code + PKCE) with just-in-time provisioning",
       "SCIM 2.0 user provisioning and deprovisioning",
@@ -25,8 +25,8 @@ const POSTURE = [
     area: "Application security",
     items: [
       "API keys are SHA-256 hashed at rest, scoped, and revocable",
-      "Critical admin actions — payment verification, role changes, data exports — are audit-logged (who, what, when)",
-      "Payment integrations use provider-hosted flows — no card data touches our servers",
+      "Critical admin actions â€” payment verification, role changes, data exports â€” are audit-logged (who, what, when)",
+      "Payment integrations use provider-hosted flows â€” no card data touches our servers",
       "Certificates are SHA-256 signed and publicly verifiable by code",
       "Security question recovery uses hashed answers (bcrypt), never plaintext",
     ],
@@ -34,14 +34,14 @@ const POSTURE = [
   {
     area: "Training environment",
     items: [
-      "Labs are simulated, sandboxed environments — no real infrastructure is attacked",
+      "Labs are simulated, sandboxed environments â€” no real infrastructure is attacked",
       "Ethical hacking content includes safety, legality, and authorization modules",
       "CTF and lab tooling runs with per-session isolation",
     ],
   },
 ];
 
-// ── Honest compliance roadmap — aligned, not claimed ──
+// â”€â”€ Honest compliance roadmap â€” aligned, not claimed â”€â”€
 const ROADMAP = [
   {
     standard: "NIST Cybersecurity Framework (CSF)",
@@ -52,7 +52,7 @@ const ROADMAP = [
   },
   {
     standard: "ISO/IEC 27001",
-    status: "Aligned — certification planned",
+    status: "Aligned â€” certification planned",
     detail:
       "Controls are being mapped to the 2022 Annex A set. We are not ISO 27001 certified today and will say so until an accredited audit completes.",
     badge: "bg-amber-100 text-amber-800",
@@ -132,7 +132,7 @@ export default function TrustPage() {
       <section className="mt-14">
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Our security posture today</h2>
         <p className="mt-2 text-slate-500 dark:text-slate-400">
-          Implemented and shipping — every item below maps to a live platform capability.
+          Implemented and shipping â€” every item below maps to a live platform capability.
         </p>
         <div className="mt-6 grid gap-6 md:grid-cols-3">
           {POSTURE.map((p) => (
@@ -157,7 +157,7 @@ export default function TrustPage() {
       <section className="mt-14">
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Compliance roadmap</h2>
         <p className="mt-2 text-slate-500 dark:text-slate-400">
-          Where we stand against standards — including where we don&apos;t stand yet.
+          Where we stand against standards â€” including where we don&apos;t stand yet.
         </p>
         <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700">
           <table className="w-full text-sm">
@@ -232,7 +232,7 @@ export default function TrustPage() {
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Responsible disclosure</h2>
         <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Found a security issue? Thank you — please report it privately and give us a
+            Found a security issue? Thank you â€” please report it privately and give us a
             reasonable window to fix it before public disclosure.
           </p>
           <ul className="mt-4 space-y-2 text-sm text-slate-600 dark:text-slate-300">
@@ -259,16 +259,22 @@ export default function TrustPage() {
       <section className="mt-14 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-8 text-white">
         <h2 className="text-2xl font-bold">Evaluating platforms for your organization?</h2>
         <p className="mt-2 max-w-2xl text-indigo-100">
-          We&apos;ll walk you through the security architecture in detail — architecture diagrams,
+          We&apos;ll walk you through the security architecture in detail â€” architecture diagrams,
           control mappings, and a live Q&amp;A with our founder.
         </p>
         <Link
           href="/quote?intent=demo"
           className="mt-5 inline-block rounded-xl bg-white px-6 py-3 text-sm font-bold text-indigo-700 transition hover:bg-indigo-50"
         >
-          Book a security walkthrough →
+          Book a security walkthrough â†’
         </Link>
-      </section>
+
+          <Link
+            href="/pilot"
+            className="inline-block rounded-xl border border-white/40 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/10"
+          >
+            See the bank IT pilot
+          </Link>      </section>
     </div>
   );
 }
