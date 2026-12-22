@@ -44,6 +44,7 @@ next-env.d.ts
 /data/db.json
 /data/enterprise.json
 /data/*.json
+/data/*.backup-*
 
 # temp files
 tunnel_*.txt
@@ -54,6 +55,10 @@ start-tunnel.js
 make-tunnel.js
 cookies.txt
 dev.log
+dev_*.log
+_rc*.txt
+_*.json
+_*.html
 
 # keep .env.example visible
 !.env.example

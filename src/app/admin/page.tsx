@@ -13,6 +13,7 @@ import {
 import RecertCheckButton from "@/components/RecertCheckButton";
 import SeedDemoButton from "@/components/SeedDemoButton";
 import ArchiveToggle from "@/components/ArchiveToggle";
+import ResetDbButton from "@/components/ResetDbButton";
 
 export const revalidate = 0;
 
@@ -367,6 +368,21 @@ export default async function AdminPage() {
           </table>
         </div>
       </div>
+
+      {/* Danger zone — factory reset (admin only) */}
+      {user.role === "admin" && (
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6">
+          <h2 className="text-sm font-bold uppercase tracking-wide text-slate-400">Danger zone</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Reset the platform to a fresh-deployment state for production go-live. Wipes all test
+            users, sessions, payments, enrollments, and tickets — timestamped backups are saved to
+            the <code className="rounded bg-slate-200 px-1">data/</code> directory first.
+          </p>
+          <div className="mt-4">
+            <ResetDbButton />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
