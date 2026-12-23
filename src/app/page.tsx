@@ -366,6 +366,9 @@ export default function HomePage() {
                 <Link href="/contact" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-600 dark:text-slate-300">
                   Get in touch
                 </Link>
+                <Link href="/instructors/simegnew-ademe" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:border-indigo-400 hover:text-indigo-600 dark:border-slate-600 dark:text-slate-300">
+                  View full profile
+                </Link>
                 <Link href="/courses" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
                   Explore courses
                 </Link>

@@ -477,12 +477,8 @@ export function getInstructorPublicData(slug: string): InstructorPublicData | nu
 // Seed — idempotent, called from autoseed.ts
 // ---------------------------------------------------------------
 
-export function ensureInstructorProfilesSeed(): void {
-  const profiles = readProfiles();
-  if (profiles.length > 0) return;
-
-  // Find the user who teaches the most courses (the founder)
-  const db = readMainDB();
+/** The userId that teaches the most courses (the founder), or null. */
+function findTopInstructorId(db: ReturnType<typeof readMainDB>): string | null {
   const counts = new Map<string, number>();
   for (const c of db.courses) {
     if (c.instructorId) counts.set(c.instructorId, (counts.get(c.instructorId) || 0) + 1);
@@ -495,6 +491,38 @@ export function ensureInstructorProfilesSeed(): void {
       topUserId = id;
     }
   }
+  return topUserId;
+}
+
+export function ensureInstructorProfilesSeed(): void {
+  const db = readMainDB();
+  const profiles = readProfiles();
+
+  // ── Self-heal: re-link orphaned profiles ──────────────────────
+  // A factory reset (or any re-seed) can regenerate users with new
+  // IDs, leaving instructor profiles pointing at missing users —
+  // which 404s the public instructor page. Re-link any profile whose
+  // userId no longer exists to the current top instructor (founder).
+  if (profiles.length > 0) {
+    const topId = findTopInstructorId(db);
+    let healed = false;
+    for (const p of profiles) {
+      const userExists = db.users.some((u) => u.id === p.userId);
+      if (!userExists && topId) {
+        p.userId = topId;
+        p.updatedAt = nowISO();
+        healed = true;
+      }
+    }
+    if (healed) {
+      writeProfiles(profiles);
+      console.log("[instructors] re-linked orphaned instructor profile(s) to current founder");
+    }
+    return;
+  }
+
+  // Find the user who teaches the most courses (the founder)
+  const topUserId = findTopInstructorId(db);
   if (!topUserId) return;
 
   const user = db.users.find((u) => u.id === topUserId);

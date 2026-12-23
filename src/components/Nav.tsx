@@ -78,6 +78,7 @@ export default function Nav() {
     ...(isStandalone ? [] : [{ href: "/install", label: "Get App", icon: "📲" }]),
   ];
   const resourcesLinks = [
+    { href: "/pilot", label: "Enterprise Pilot", icon: "🚀" },
     { href: "/books", label: "Library", icon: "📚" },
     { href: "/flashcards", label: "Flashcards", icon: "🃏" },
     { href: "/jobs", label: "Jobs", icon: "💼" },
