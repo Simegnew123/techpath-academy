@@ -1279,10 +1279,12 @@ export function getBookById(id: string): Book | undefined {
   return readDB().books.find((b) => b.id === id);
 }
 
-export function createBook(data: Omit<Book, "id" | "uploadedAt" | "downloads">): Book {
+export function createBook(
+  data: Omit<Book, "id" | "uploadedAt" | "downloads"> & { id?: string }
+): Book {
   const book: Book = {
     ...data,
-    id: uid(),
+    id: data.id ?? uid(),
     uploadedAt: nowISO(),
     downloads: 0,
   };

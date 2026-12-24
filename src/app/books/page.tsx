@@ -23,14 +23,23 @@ const CATEGORY_COLORS: Record<string, string> = {
   Other: "bg-slate-100 text-slate-700",
 };
 
-export default async function BooksPage() {
-  const books = getAllBooks();
+export default async function BooksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string }>;
+}) {
+  // ?category=X filter — validated against real categories, invalid values ignored
+  const { category } = await searchParams;
+  const allBooks = getAllBooks();
   const user = await getCurrentUser();
   const canManage = user ? (user.role === "admin" || user.role === "instructor") : false;
 
-  // Get unique categories for filter pills
-  const categories = [...new Set(books.map((b) => b.category))].sort();
-  const featured = books.filter((b) => b.featured);
+  const categories = [...new Set(allBooks.map((b) => b.category))].sort();
+  const activeCat = category && categories.includes(category) ? category : "";
+  const books = activeCat ? allBooks.filter((b) => b.category === activeCat) : allBooks;
+
+  // Featured shelf only when browsing everything (keeps filtered view focused)
+  const featured = activeCat ? [] : allBooks.filter((b) => b.featured);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -52,7 +61,7 @@ export default async function BooksPage() {
         )}
       </div>
 
-      {books.length === 0 ? (
+      {allBooks.length === 0 ? (
         <div className="mt-16 text-center">
           <div className="text-6xl">📚</div>
           <h2 className="mt-4 text-xl font-semibold text-slate-700">No books yet</h2>
@@ -76,33 +85,69 @@ export default async function BooksPage() {
             </div>
           )}
 
-          {/* Category filter pills */}
-          {categories.length > 1 && (
-            <div className="mt-10 flex flex-wrap gap-2">
+          {/* Category filter pills — clickable, shareable URLs */}
+          {categories.length > 0 && (
+            <div className="mt-10 flex flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-slate-500">Filter:</span>
-              {categories.map((cat) => (
-                <span
-                  key={cat}
-                  className={`rounded-full px-3 py-1 text-xs font-medium ${
-                    CATEGORY_COLORS[cat] || CATEGORY_COLORS.Other
-                  }`}
-                >
-                  {cat}
-                </span>
-              ))}
+              <Link
+                href="/books"
+                className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                  activeCat === ""
+                    ? "bg-slate-800 text-white shadow-sm"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                All ({allBooks.length})
+              </Link>
+              {categories.map((cat) => {
+                const isActive = cat === activeCat;
+                const count = allBooks.filter((b) => b.category === cat).length;
+                return (
+                  <Link
+                    key={cat}
+                    href={`/books?category=${encodeURIComponent(cat)}`}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                      isActive
+                        ? "bg-slate-800 text-white shadow-sm"
+                        : `${CATEGORY_COLORS[cat] || CATEGORY_COLORS.Other} hover:brightness-95`
+                    }`}
+                  >
+                    {cat} ({count})
+                  </Link>
+                );
+              })}
             </div>
           )}
 
-          {/* All books grid */}
+          {/* Books grid (filtered) */}
           <div className="mt-6">
-            <h2 className="mb-4 text-lg font-semibold text-slate-800">
-              {featured.length > 0 ? "All Books" : "Books"}
-            </h2>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {books.map((book) => (
-                <BookCard key={book.id} book={book} />
-              ))}
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-slate-800">
+                {activeCat ? `${activeCat} Books` : featured.length > 0 ? "All Books" : "Books"}
+                <span className="ml-2 text-sm font-normal text-slate-400">
+                  {books.length} {books.length === 1 ? "book" : "books"}
+                </span>
+              </h2>
+              {activeCat && (
+                <Link
+                  href="/books"
+                  className="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                >
+                  ✕ Clear filter
+                </Link>
+              )}
             </div>
+            {books.length === 0 ? (
+              <p className="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-500">
+                No books in this category yet.
+              </p>
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {books.map((book) => (
+                  <BookCard key={book.id} book={book} />
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

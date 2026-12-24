@@ -604,11 +604,28 @@ export function autoSeed() {
       { title: "Windows Commands for Security Analysis", author: "TechPath Academy", description: "The Windows command line for analysts: account, process, network and log queries that answer investigation questions.", category: "Cyber Security", fileType: "pdf", fileUrl: "", coverImage: "/books/covers/windows-commands-for-security-analysis.jpg", featured: false },
     ];
     for (const b of CYBER_BOOKS) {
+      // Stable id derived from the cover slug — ids survive re-seeds and redeploys,
+      // so /books/<id> links keep working instead of 404ing after every deploy.
+      const slug =
+        b.coverImage.split("/").pop()?.replace(/\.jpg$/, "") ||
+        b.title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const stableId = `bk-${slug}`;
       const existing = readDB().books.find((x) => x.title === b.title);
       if (!existing) {
-        createBook({ ...b, uploadedBy: instrId });
-      } else if (!existing.coverImage && b.coverImage) {
-        updateBook(existing.id, { coverImage: b.coverImage });
+        const idTaken = readDB().books.some((x) => x.id === stableId);
+        createBook({ ...b, id: idTaken ? undefined : stableId, uploadedBy: instrId });
+      } else {
+        if (!existing.coverImage && b.coverImage) {
+          updateBook(existing.id, { coverImage: b.coverImage });
+        }
+        // Migrate legacy random-UUID ids to stable ids (one-time, idempotent)
+        if (existing.id !== stableId && !readDB().books.some((x) => x.id === stableId)) {
+          mutate((d) => {
+            const bk = d.books.find((x) => x.id === existing.id);
+            if (bk) bk.id = stableId;
+          });
+          console.log(`[autoseed] Book id migrated to stable id: ${b.title} -> ${stableId}`);
+        }
       }
     }
 
