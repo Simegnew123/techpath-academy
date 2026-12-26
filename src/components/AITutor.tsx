@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { marked } from "marked";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 
 type Message = {
   role: "student" | "tutor";
@@ -28,9 +29,9 @@ const PROVIDER_LABELS: Record<string, { label: string; color: string }> = {
 
 function renderMarkdown(text: string): string {
   try {
-    return marked.parse(text, { async: false }) as string;
+    return sanitizeHtml(marked.parse(text, { async: false }) as string);
   } catch {
-    return text.replace(/\n/g, "<br/>");
+    return sanitizeHtml(text.replace(/\n/g, "<br/>"));
   }
 }
 

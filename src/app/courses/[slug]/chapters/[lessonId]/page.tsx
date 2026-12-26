@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { marked } from "marked";
+import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import {
   getCourseBySlug,
   getLessons,
@@ -45,7 +46,7 @@ export default async function LessonPage({
   if (!user) redirect("/login");
   if (!hasAccess(user.id, course)) redirect(`/checkout/${course.id}`);
 
-  const html = await marked.parse(lesson.content || "");
+  const html = sanitizeHtml(await marked.parse(lesson.content || ""));
   const embed = getYouTubeEmbed(lesson.videoUrl);
 
   const allLessons = getLessons(course.id);
