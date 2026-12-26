@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, isDefaultAdminPassword } from "@/lib/auth";
 import { getCourses, getLessons, formatPrice } from "@/lib/courses";
 import {
   readDB,
@@ -27,6 +27,11 @@ export default async function AdminPage() {
 
   const db = readDB();
   const stats = getPlatformStats();
+
+  // Security posture for the signed-in admin
+  const usingDefaultPassword =
+    user.role === "admin" && isDefaultAdminPassword(user.passwordHash);
+  const mfaMissing = user.role === "admin" && !user.mfaEnabled;
   const allCourses = getCourses();
   // Instructors see only their own courses; admins see all
   const courses =
@@ -51,6 +56,36 @@ export default async function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
+      {/* Security banners */}
+      {(usingDefaultPassword || mfaMissing) && (
+        <div className="mb-6 space-y-3">
+          {usingDefaultPassword && (
+            <div className="rounded-xl border-2 border-red-400 bg-red-50 p-4 text-sm text-red-800">
+              <p>
+                <strong>⚠️ Security alert — default password detected.</strong>{" "}
+                This admin account still authenticates with the bootstrap
+                password, which is public knowledge.{" "}
+                <Link href="/settings" className="font-bold underline">
+                  Change your password now
+                </Link>
+                .
+              </p>
+            </div>
+          )}
+          {mfaMissing && (
+            <div className="rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-sm text-amber-800">
+              <p>
+                <strong>🔐 MFA is not enabled.</strong> Admin accounts must use
+                multi-factor authentication (TOTP).{" "}
+                <Link href="/settings" className="font-bold underline">
+                  Enable MFA in Settings
+                </Link>
+                .
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

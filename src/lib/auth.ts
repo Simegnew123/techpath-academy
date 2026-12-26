@@ -14,6 +14,29 @@ export function verifyPassword(pw: string, hash: string): boolean {
   return bcrypt.compareSync(pw, hash);
 }
 
+/**
+ * Bootstrap password used when seeding/creating the admin account.
+ * Override via ADMIN_INITIAL_PASSWORD env var — strongly recommended in
+ * production so fresh deployments never use a publicly-known default.
+ */
+export function getAdminInitialPassword(): string {
+  return process.env.ADMIN_INITIAL_PASSWORD || "admin123";
+}
+
+/** Security-answer used when seeding the admin account. Override via env. */
+export function getAdminSecurityAnswer(): string {
+  return process.env.ADMIN_SECURITY_ANSWER || "techpath";
+}
+
+/** True when the account still authenticates with the bootstrap password. */
+export function isDefaultAdminPassword(hash: string): boolean {
+  try {
+    return bcrypt.compareSync(getAdminInitialPassword(), hash);
+  } catch {
+    return false;
+  }
+}
+
 /** Call from a route handler / server action only (sets a cookie). */
 export async function createSession(userId: string): Promise<void> {
   const token = crypto.randomUUID();

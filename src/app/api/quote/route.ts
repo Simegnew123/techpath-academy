@@ -33,6 +33,16 @@ function rateLimited(ip: string): boolean {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+// Escape user-provided strings before interpolating into the admin email HTML.
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
@@ -119,14 +129,14 @@ export async function POST(req: NextRequest) {
   // Durable email copy (fire-and-forget — survives JSON store resets)
   sendAdminNotificationEmail(
     `New ${intent} request — ${orgName || contactName}`,
-    `<p><strong>${intent === "demo" ? "Demo" : "Quote"} request</strong> from <strong>${contactName}</strong>${orgName ? ` — ${orgName}` : ""}</p>
+    `<p><strong>${intent === "demo" ? "Demo" : "Quote"} request</strong> from <strong>${escapeHtml(contactName)}</strong>${orgName ? ` — ${escapeHtml(orgName)}` : ""}</p>
      <ul>
-       <li>Email: ${email}${phone ? ` · Phone: ${phone}` : ""}</li>
-       <li>Audience: ${audience}${seats ? ` · Seats: ${seats}` : ""}</li>
-       <li>Interests: ${interests.length ? interests.join(", ") : "—"}</li>
-       ${message ? `<li>Message: ${message}</li>` : ""}
+       <li>Email: ${escapeHtml(email)}${phone ? ` · Phone: ${escapeHtml(phone)}` : ""}</li>
+       <li>Audience: ${escapeHtml(audience)}${seats ? ` · Seats: ${seats}` : ""}</li>
+       <li>Interests: ${interests.length ? escapeHtml(interests.join(", ")) : "—"}</li>
+       ${message ? `<li>Message: ${escapeHtml(message)}</li>` : ""}
      </ul>
-     <p>Reference: <code>${quote.id}</code></p>`
+     <p>Reference: <code>${escapeHtml(quote.id)}</code></p>`
   ).catch(() => {});
 
   return NextResponse.json({ ok: true, reference: quote.id });

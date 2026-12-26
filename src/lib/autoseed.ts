@@ -7,6 +7,7 @@ import { ensureLabToolsSeed } from "@/lib/labTools";
 import { ensureInstructorProfilesSeed } from "@/lib/instructors";
 import { createCourse, createModule, addLesson, getCourseBySlug, createCTFChallenge, createLabConfig } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
+import { getAdminInitialPassword, getAdminSecurityAnswer } from "./auth";
 import bcrypt from "bcryptjs";
 
 export function autoSeed() {
@@ -28,7 +29,7 @@ export function autoSeed() {
     const existingAdmin = db.users.find((u) => u.email === adminEmail);
     if (!existingAdmin) {
       console.log("[autoseed] Admin user missing — creating admin account...");
-      const hash = bcrypt.hashSync("admin123", 10);
+      const hash = bcrypt.hashSync(getAdminInitialPassword(), 10);
       const admin = {
         id: uid(),
         name: "Simegnew Ademe",
@@ -40,7 +41,7 @@ export function autoSeed() {
         title: "Founder & Lead Instructor",
         createdAt: nowISO(),
         securityQuestion: "What was the name of your first pet?",
-        securityAnswerHash: bcrypt.hashSync("techpath", 10),
+        securityAnswerHash: bcrypt.hashSync(getAdminSecurityAnswer(), 10),
       };
       mutate((d) => { d.users.push(admin); });
       console.log("[autoseed] ✅ Admin account created: " + adminEmail);

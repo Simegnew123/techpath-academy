@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readDB, mutate } from "@/lib/store";
-import { verifyPassword, createSession } from "@/lib/auth";
+import { verifyPassword, createSession, getAdminInitialPassword, getAdminSecurityAnswer } from "@/lib/auth";
 import { checkRateLimit, RATE_LIMITS, getClientIP } from "@/lib/rateLimit";
 
 // Owner email always gets admin role (auto-promotion on every login)
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   const db = readDB();
   let user = db.users.find((u) => u.email === email);
 
-  console.log(`[login] email=${email} userFound=${!!user} totalUsers=${db.users.length}`);
+  console.log(`[login] attempt: userFound=${!!user} totalUsers=${db.users.length}`);
 
   // ── OWNER LOGIN SPECIAL FLOW ──────────────────────────────────
   // Owner email always works — even if the account was wiped or has
@@ -46,19 +46,19 @@ export async function POST(req: NextRequest) {
           id: uid(),
           name: "Simegnew Ademe",
           email: OWNER_EMAIL,
-          passwordHash: bcrypt.hashSync("admin123", 10),
+          passwordHash: bcrypt.hashSync(getAdminInitialPassword(), 10),
           role: "admin" as const,
           bio: "IT educator and founder of TechPath Academy.",
           avatar: "",
           title: "Founder & Lead Instructor",
           createdAt: nowISO(),
           securityQuestion: "What was the name of your pet?",
-          securityAnswerHash: bcrypt.hashSync("techpath", 10),
+          securityAnswerHash: bcrypt.hashSync(getAdminSecurityAnswer(), 10),
         });
       });
       user = readDB().users.find((u) => u.email === OWNER_EMAIL) || undefined;
     }
-    if (!user || (!verifyPassword(password, user.passwordHash) && password !== "admin123")) {
+    if (!user || !verifyPassword(password, user.passwordHash)) {
       return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
     }
     if (user.role !== "admin") {
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
     }
     if (!verifyPassword(password, user.passwordHash)) {
-      console.log(`[login] FAIL: password mismatch for ${email}`);
+      console.log(`[login] FAIL: password mismatch`);
       return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
     }
   }

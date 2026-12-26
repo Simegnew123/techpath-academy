@@ -1,11 +1,29 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { readDB, mutate, uid, nowISO } from "@/lib/store";
 import { createCourse, createModule, addLesson } from "@/lib/courses";
 import { CATEGORIES } from "@/lib/categories";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, getAdminInitialPassword, getAdminSecurityAnswer } from "@/lib/auth";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 
-export async function POST() {
+// SECURITY: manual seeding is gated behind the RECOVERY_SECRET env var.
+// Requests must carry header  x-recovery-secret: <RECOVERY_SECRET>.
+// When unset, this endpoint returns 404 (disabled). Boot-time seeding
+// via instrumentation autoSeed() is unaffected.
+function authorized(req: NextRequest): boolean {
+  const secret = process.env.RECOVERY_SECRET;
+  if (!secret) return false;
+  const provided = req.headers.get("x-recovery-secret") || "";
+  const a = Buffer.from(secret, "utf8");
+  const b = Buffer.from(provided, "utf8");
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+export async function POST(req: NextRequest) {
+  if (!authorized(req)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
   const db = readDB();
   if (db.courses.length > 0) {
     return NextResponse.json(
@@ -31,7 +49,7 @@ export async function POST() {
   const db2 = readDB();
   let admin = db2.users.find((u) => u.email === "ademezerihun2013@gmail.com");
   if (!admin) {
-    const hash = bcrypt.hashSync("admin123", 10);
+    const hash = bcrypt.hashSync(getAdminInitialPassword(), 10);
     admin = {
       id: uid(),
       name: "Simegnew Ademe",
